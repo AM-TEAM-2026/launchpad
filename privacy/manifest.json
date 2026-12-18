@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Launchpad 工作导航 · 隐私增强版",
+  "version": "1.3.0",
+  "description": "新标签页在本地运行。按需导入书签，手动获取已发布的团队模板。",
+  "chrome_url_overrides": {"newtab": "index.html"},
+  "optional_permissions": ["bookmarks"],
+  "optional_host_permissions": ["https://rmnpsfblftorarjjjmxp.supabase.co/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://rmnpsfblftorarjjjmxp.supabase.co/functions/v1/launchpad/api/v2"
+  }
+}

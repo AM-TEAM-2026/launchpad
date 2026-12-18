@@ -1,9 +1,14 @@
-const site='https://am-team-2026.github.io'
+const local=document.documentElement.hasAttribute('data-local')
+const site=local?location.origin:'https://am-team-2026.github.io'
 const $=id=>document.getElementById(id)
 const entries=[],folders=[]
 let channel
 // A transferred port stays bound to the initiating page even if its tab navigates.
-if(window===top && opener && location.hash){
+// Edge may initially open a new-tab popup without extension APIs.
+if(local&&!chrome.permissions){
+ if(!location.search)location.replace('picker.html?retry'+location.hash)
+ else $('error').textContent='扩展权限不可用，请重新加载插件后再试。'
+}else if(window===top && opener && location.hash){
  window.addEventListener('message',e=>{
   if(channel||e.origin!==site||e.source!==opener||e.data!==location.hash||!e.ports[0])return
   channel=e.ports[0]

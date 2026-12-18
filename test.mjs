@@ -187,6 +187,9 @@ test('Pages has relative paths and only the expected extension',()=>{
  const html=readFileSync('dist/index.html','utf8')
  const guide=html.split('<dialog id="guide"')[1].split('</dialog>')[0]
  assert.match(guide,/<a href="\.\/launchpad-edge\.zip" download>下载 Edge 插件<\/a>/)
+ assert.equal(guide.split('href="./Launchpad-Privacy.zip" download').length-1,1)
+ assert.match(guide,/适合隔离环境.*手动同步/s)
+ assert.doesNotMatch(guide,/共享同一文件夹/)
  assert(!guide.includes('href="edge://'))
  assert.match(guide,/管理扩展.*<button [^>]*id="copyEdge"[^>]*>复制扩展页地址<\/button>/)
  assert.equal(html.split('href="./launchpad-edge.zip"').length-1,1)
@@ -307,4 +310,63 @@ test('Paused sync, resume baseline and future additions to replaced categories s
  assert.equal(M.all(updated.groups).length,3)
  assert(M.check(updated))
  assert.deepEqual(syncPersonal(M,init(),next,5),M.merge(init(),next,5))
+})
+
+import {mergePublished,pullTemplate} from './web/manual.js'
+test('Privacy ZIP opens locally with optional access and no page injection',()=>{
+ const unpack=file=>execFileSync('unzip',['-p','dist/Launchpad-Privacy.zip','Launchpad-Privacy/'+file],{encoding:'utf8'})
+ const manifest=JSON.parse(unpack('manifest.json'))
+ assert.equal(manifest.chrome_url_overrides.newtab,'index.html')
+ for(const key of ['background','permissions','host_permissions','content_scripts','web_accessible_resources'])assert.equal(manifest[key],undefined)
+ assert.deepEqual(manifest.optional_permissions,['bookmarks'])
+ assert.deepEqual(manifest.optional_host_permissions,['https://rmnpsfblftorarjjjmxp.supabase.co/*'])
+ assert.match(manifest.content_security_policy.extension_pages,/connect-src https:\/\/[^ ;]+\/api\/v2$/)
+ for(const file of ['index.html','picker.html']){
+  assert.match(unpack(file),/data-local/)
+  assert.doesNotMatch(unpack(file),/href="[^"]+\.zip"/)
+  assert.doesNotMatch(unpack(file),/<script>|src="https?:|继续同步团队模板/)
+ }
+ for(const file of ['manual.js','model.js','defaults.js','theme.js','app.js','bookmarks.js','picker.js'])assert.ok(unpack(file))
+})
+test('Manual pull needs consent and sends one credential-free GET without profile data',async()=>{
+ const endpoint='https://example.org/service'
+ const saved=globalThis.fetch,prior=globalThis.chrome
+ let allowed=false,calls=0
+ try{
+  globalThis.chrome={permissions:{request:async({origins})=>{
+   assert.deepEqual(origins,['https://example.org/*'])
+   return allowed
+  }}}
+  globalThis.fetch=async(url,opts)=>{
+   calls++
+   assert.equal(url,endpoint+'/api/v2')
+   assert.equal(opts.method??'GET','GET')
+   assert.equal(opts.credentials,'omit')
+   assert.equal(opts.redirect,'error')
+   assert.equal(opts.referrerPolicy,'no-referrer')
+   assert.equal(opts.body,undefined)
+   assert.equal(opts.headers,undefined)
+   return Response.json({version:2,published:seed})
+  }
+  await assert.rejects(pullTemplate(endpoint),/未授权/)
+  assert.equal(calls,0)
+  allowed=true
+  assert.equal((await pullTemplate(endpoint)).version,2)
+  assert.equal(calls,1)
+ }finally{globalThis.fetch=saved;if(prior)globalThis.chrome=prior;else delete globalThis.chrome}
+})
+test('Manual merge respects offline edits, skips drafts and rejects rollbacks',()=>{
+ const p=init(),published=copy(seed)
+ p.follow=false
+ p.groups[0].name='Local'
+ published[0].items[0][0]='New'
+ const merged=mergePublished(M,p,{published,version:1,groups:[]})
+ assert.equal(merged.groups[0].name,'Local')
+ assert.equal(merged.groups[0].items[0][0],'New')
+ assert.deepEqual(p.base,seed)
+ const next=mergePublished(M,merged,{published,version:3})
+ assert.equal(next.version,3)
+ assert.equal(mergePublished(M,next,{published,version:3}),next)
+ assert.throws(()=>mergePublished(M,next,{version:2,published}),/较新/)
+ assert.throws(()=>mergePublished(M,next,{version:4,published:[]}),/无效/)
 })

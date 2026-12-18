@@ -1,0 +1,5 @@
+#guide .downloads{display:grid;gap:10px;margin-bottom:12px}
+#guide .downloads>div{padding:12px 16px;border:1px solid var(--line);border-radius:12px}
+#guide .downloads>div:first-child{background:var(--hover)}
+#guide .downloads strong{display:inline-block;margin:0 0 0 12px;font-size:.88rem}
+#guide .downloads p{font-size:.93rem;line-height:1.55;margin:6px 0 0}

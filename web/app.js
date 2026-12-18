@@ -1,7 +1,11 @@
 import {importLinks,resume,syncPersonal} from './bookmarks.js'
 import {model} from './model.js'
 import {initial,icons} from './defaults.js'
+import {pullTemplate,mergePublished} from './manual.js'
 function client(){
+ const local=location.protocol==='chrome-extension:'||document.documentElement.hasAttribute('data-local')
+ const searchKey='launchpad.hideSearch'
+ function showSearch(){$('#search').hidden=local&&read(searchKey)==='1'}
  const $=s=>document.querySelector(s), make=(tag,cls='',txt='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n}
  function tick(){const now=new Date();$('time').textContent=now.toTimeString().slice(0,5);$('#date').textContent=now.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})}
  tick();setInterval(tick,10000)
@@ -13,6 +17,7 @@ function client(){
  const button=(name,fn,cls='')=>{const b=make('button',cls,name);b.onclick=fn;return b}
  const read=k=>{try{return localStorage.getItem(k)}catch{}}
  function keep(k,v){try{localStorage.setItem(k,v)}catch{}}
+ showSearch()
  const themeKey='launchpad.theme',themeButton=$('#theme'),systemTheme=matchMedia('(prefers-color-scheme: dark)')
  let preference=read(themeKey)
  function applyTheme(){
@@ -34,6 +39,7 @@ function client(){
  const endpoint='https://rmnpsfblftorarjjjmxp.supabase.co/functions/v1/launchpad'
  const storage='launchpad.admin.session'
  async function request(path,opts){
+  if(local)throw Error('本地模式不支持此请求。')
   const headers=new Headers(opts.headers)
   const session=read(storage)
   if(session&&path!=='/api/metadata'&&(opts.method!=='GET'||path.includes('/account/')))headers.set('X-Launchpad-Session',session)
@@ -72,7 +78,12 @@ function client(){
    try{persist(next)}catch(e){personal=next;notice(e.message)}
   }
  }
- if(cloud)sync(cloud)
+ if(local){
+  if(!personal){
+   personal=M.fresh(fallback,1)
+   try{persist(personal)}catch(e){notice(e.message)}
+  }
+ }else if(cloud)sync(cloud)
  async function api(method='GET',payload){
   const r=await request('/api/v2',{method,headers:method==='GET'?{}:{'Content-Type':'application/json'},body:payload&&JSON.stringify(payload),cache:'no-store'})
   const v=await r.json()
@@ -82,7 +93,7 @@ function client(){
  }
  let requestId=0
  async function refresh(){
-  if(mode||busy||dialog.open)return
+  if(local||mode||busy||dialog.open)return
   const n=++requestId
   try{
    const v=await api()
@@ -90,9 +101,12 @@ function client(){
    if(!personal||v.rev!==cloud?.rev){sync(v);render()}
   }catch{if(!personal)notice('无法连接团队模板，请联网后重试。')}
  }
- setInterval(refresh,300000)
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+ if(!local){
+  setInterval(refresh,300000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+ }
  window.addEventListener('storage',e=>{
+  if(e.key===searchKey)showSearch()
   if(e.key!==storageKey)return
   if(mode||dialog.open){stale=true;return}
   requestId++
@@ -101,6 +115,7 @@ function client(){
  })
  $('#search').onsubmit=e=>{
   e.preventDefault()
+  if($('#search').hidden)return
   const input=$('#search input'),query=input.value.trim()
   if(!query){input.focus();return}
   const target=new URL('https://www.google.com/search')
@@ -314,8 +329,16 @@ function client(){
   }
   return handle
  }
+ const knownSites=initial.flatMap(g=>g.items)
+ function localSite(url){
+  try{
+   const u=new URL(url)
+   const matches=knownSites.filter(a=>new URL(a[1]).origin===u.origin)
+   return matches.find(a=>new URL(a[1]).pathname===u.pathname)||matches[0]
+  }catch{return null}
+ }
  const iconJobs=new Map(),queueIcon=lookupQueue()
- const iconCache='caches' in window?caches.open('launchpad-logos-v1').catch(()=>null):null
+ const iconCache=!local&&'caches' in window?caches.open('launchpad-logos-v1').catch(()=>null):null
  function websiteIcon(origin){
   if(iconJobs.has(origin))return iconJobs.get(origin)
   async function load(){
@@ -353,6 +376,11 @@ function client(){
    img.src=src;logo.replaceChildren(img)
   }
   if(id?.startsWith('data:')){paint(id);return}
+  if(local){
+   const key=id||localSite(url)?.[2]
+   paint(Object.hasOwn(icons,key)?icons[key]:null)
+   return
+  }
   fallback()
   if(!url)return
   const u=new URL(url)
@@ -395,7 +423,7 @@ function client(){
   const status=make('small','lookup')
   status.setAttribute('role','status');url.after(status)
   const original={url:url.value,name:name.value,icon:icon.value}
-  const update=()=>drawIcon(preview,icon.value,name.value,!deferLogo&&url.value===original.url?original.url:'')
+  const update=()=>drawIcon(preview,icon.value,name.value,local?siteUrl(url.value):!deferLogo&&url.value===original.url?original.url:'')
   let touchedName=false,touchedIcon=false,serial=0,timer,controller
   const selectImage=data=>{icon.value=data;update()}
   name.addEventListener('input',()=>{touchedName=true;update()})
@@ -442,6 +470,13 @@ function client(){
     if(u.protocol!=='https:'||!u.hostname.includes('.')||u.username||u.password)return
    }catch{return}
    const fallback=u.hostname.replace(/^www\./i,'').slice(0,60)
+   if(local){
+    const site=localSite(u)
+    if(!touchedName)name.value=site?.[0]||fallback
+    if(!touchedIcon)icon.value=site?.[2]||''
+    update()
+    return
+   }
    if(!touchedName)name.value=fallback
    update()
    pending(url,true)
@@ -492,7 +527,7 @@ function client(){
   const groups=clone(preview?preview.state.groups:direct?cloud.groups:draft.groups),checks=[]
   panel(preview?'书签导入预览':direct?'批量编辑团队模板':mode==='personal'?'批量编辑个人导航':'批量编辑团队模板')
   dialog.classList.add('batch')
-  if(preview)box.append(make('p','import-summary',(preview.merge?'合并':'覆盖')+' · 新增 '+preview.added+' · 跳过 '+preview.skipped+' · 重复 '+preview.duplicates+' · 团队同步'+(preview.state.follow?'开启':'关闭')))
+  if(preview)box.append(make('p','import-summary',(preview.merge?'合并':'覆盖')+' · 新增 '+preview.added+' · 跳过 '+preview.skipped+' · 重复 '+preview.duplicates+(local?' · 仅本地保存':' · 团队同步'+(preview.state.follow?'开启':'关闭'))))
   const save=button(preview?'确认保存':direct?'保存模板':'应用修改',apply,'primary')
   const list=make('div','batch-list'),pending=trackPending(save)
   box.append(list)
@@ -853,7 +888,7 @@ function client(){
   close();render();notice('导入成功，已备份原配置')
  }
  function importBookmarks(){
-  const id=document.documentElement.dataset.launchpadPicker
+  const id=local?chrome.runtime.id:document.documentElement.dataset.launchpadPicker
   if(!/^[a-p]{32}$/.test(id||'')){
    panel('需要新版 Edge 插件')
    box.append(make('p','','请安装或更新 Launchpad 插件，重新加载后打开新标签页。'))
@@ -895,7 +930,7 @@ function client(){
      ensureCurrent(snapshot)
      const preview=importLinks(M,personal,event.data)
      preview.snapshot=snapshot
-     if(preview.state.follow){
+     if(!local&&preview.state.follow){
       status.textContent='正在核对团队版本…'
       const team=await api()
       if(!dialog.open||!status.isConnected)return
@@ -946,6 +981,26 @@ function client(){
    close();render();notice('已恢复导入前的配置')
   }catch(e){err.textContent=e.message}
  }
+ async function manualSync(e){
+  const control=e.currentTarget,snapshot=read(storageKey)
+  control.disabled=true
+  control.querySelector('small').textContent='同步中…'
+  err.textContent=''
+  try{
+   const team=await pullTemplate(endpoint)
+   if(!dialog.open||!control.isConnected)return
+   ensureCurrent(snapshot)
+   const next=mergePublished(M,personal,team)
+   if(next!==personal)persist(next)
+   render();settings()
+   $('h3 small').textContent='已同步 · v'+next.version
+  }catch(e){
+   if(!control.isConnected)return
+   control.disabled=false
+   control.querySelector('small').textContent='重试'
+   err.textContent=e instanceof TypeError||e.name==='TimeoutError'?'同步失败，本地配置未变更，请检查网络。':e.message
+  }
+ }
  function settings(){
   panel('导航设置')
   if(!personal){box.append(make('p','','请联网加载团队模板。'));return}
@@ -955,11 +1010,17 @@ function client(){
   option('导入书签',importBookmarks,'Edge')
   const hasBackup=!!read(backupKey)
   if(hasBackup)option('恢复导入前配置',restoreBackup,'最近一次')
-  option('团队模板同步',toggleFollow)
+  if(local){
+   option('手动同步团队模板',manualSync,'仅下载')
+   option('Google 搜索框',()=>{
+    keep(searchKey,$('#search').hidden?'0':'1')
+    showSearch();settings()
+   })
+  }else option('团队模板同步',toggleFollow)
   const toggle=box.lastElementChild
   toggle.setAttribute('role','switch')
-  toggle.setAttribute('aria-checked',String(personal.follow!==false))
-  toggle.title='重新开启后仅接收未来的团队更新'
+  toggle.setAttribute('aria-checked',String(local?!$('#search').hidden:personal.follow!==false))
+  toggle.title=local?'提交搜索时才会访问 Google':'重新开启后仅接收未来的团队更新'
   toggle.querySelector('small').replaceWith(make('i','switch-track'))
   divide()
   option('导出配置',()=>{
@@ -974,9 +1035,9 @@ function client(){
     if(f.size>5000000)throw Error('备份文件过大')
     const p=JSON.parse(await f.text())
     if(stale)throw Error('其他标签页已更新，请关闭设置后重试。')
-    if(!M.check(p)||p.version>cloud.version)throw Error('无效的备份或备份版本过新，请先联网同步')
+    if(!M.check(p)||(!local&&p.version>cloud.version))throw Error('无效的备份或备份版本过新，请先联网同步')
     if(!confirm('仅导入可信的备份。导入后将替换当前个人配置，是否继续？'))return
-    persist(syncPersonal(M,p,cloud.published,cloud.version));render();settings()
+    persist(local?p:syncPersonal(M,p,cloud.published,cloud.version));render();settings()
    }catch(e){err.textContent=e instanceof SyntaxError?'无法读取 JSON 文件':e.message}
    finally{input.value=''}
   }
@@ -984,18 +1045,26 @@ function client(){
   option('找回已删除项',removed)
   option('恢复默认设置',async()=>{
    try{
+    if(local){
+     if(!confirm('清除个人修改，恢复本地保存的模板 v'+personal.version+'？'))return
+     persist(M.fresh(personal.base,personal.version))
+     selected='all';keep('launchpad.active',selected);render();close()
+     return
+    }
     const v=await api()
     if(!confirm('将清除所有个人修改，使用最新团队默认模板。是否继续？'))return
     persist(M.fresh(v.groups,v.version));sync(v);selected='all';keep('launchpad.active',selected);render();close()
    }catch(e){err.textContent=e.message}
   })
   divide()
-  option('管理员登录',openAdmin)
+  if(local)option('管理员登录',()=>window.open('https://am-team-2026.github.io/launchpad/','_blank','noopener,noreferrer'),'前往网页版')
+  else option('管理员登录',openAdmin)
   const admin=box.lastElementChild
   const symbols=[
    'M6 3h12v18l-6-4-6 4z',
    ...(hasBackup?['M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2']:[]),
    'M4 8a9 9 0 0 1 15-2l2 2m0-5v5h-5M20 16a9 9 0 0 1-15 2l-2-2m0 5v-5h5',
+   ...(local?['M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 15l6 6']:[]),
    'M4 14v5h16v-5M12 3v12m-5-5 5 5 5-5',
    'M4 14v5h16v-5M12 15V3m-5 5 5-5 5 5',
    'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
@@ -1004,6 +1073,7 @@ function client(){
   ]
   optionIcons(symbols)
   box.append(make('p','footnote','配置仅存本地，清除数据前请先导出。'))
+  if(local)return
   accountRequest('status').then(v=>{if(admin.isConnected&&v.active)admin.querySelector('span').textContent='管理团队模板'}).catch(()=>{})
  }
  function removed(){
@@ -1030,6 +1100,6 @@ function client(){
  }
  $('#manage').onclick=settings
  render();refresh()
- if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ if(!local&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
 client()
