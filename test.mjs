@@ -187,7 +187,8 @@ test('Pages has relative paths and only the expected extension',()=>{
  const html=readFileSync('dist/index.html','utf8')
  const guide=html.split('<dialog id="guide"')[1].split('</dialog>')[0]
  assert.match(guide,/<a href="\.\/launchpad-edge\.zip" download>下载 Edge 插件<\/a>/)
- assert.match(guide,/<a [^>]*href="edge:\/\/extensions\/"[^>]*><code>edge:\/\/extensions\/<\/code><\/a>/)
+ assert(!guide.includes('href="edge://'))
+ assert.match(guide,/管理扩展.*<button [^>]*id="copyEdge"[^>]*>复制扩展页地址<\/button>/)
  assert.equal(html.split('href="./launchpad-edge.zip"').length-1,1)
  assert(!html.includes('href="/'))
  assert(readFileSync('dist/launchpad-edge.zip').readUInt32LE()===0x04034b50)

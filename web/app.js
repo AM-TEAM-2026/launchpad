@@ -110,14 +110,15 @@ function client(){
  const guide=$('#guide')
  $('#help').onclick=()=>{$('#edgeStatus').textContent='';guide.showModal();guide.scrollTop=0}
  $('#guideClose').onclick=()=>guide.close()
- $('#copyEdge').onclick=async e=>{
-  const link=e.currentTarget,status=$('#edgeStatus')
+ $('#copyEdge').onclick=async()=>{
+  const address='edge://extensions/',status=$('#edgeStatus')
   try{
-   await navigator.clipboard.writeText(link.getAttribute('href'))
-   status.textContent='地址已复制。若未跳转，请粘贴到 Edge 地址栏并回车。'
+   await navigator.clipboard.writeText(address)
+   status.textContent='已复制，请粘贴到 Edge 地址栏并回车。'
   }catch{
-   window.getSelection()?.selectAllChildren(link)
-   status.textContent='若未跳转，请手动复制地址到 Edge 地址栏并回车。'
+   const code=make('code','',address)
+   status.replaceChildren('请手动复制地址到 Edge 地址栏并回车：',code)
+   window.getSelection()?.selectAllChildren(code)
   }
  }
  function panel(title,compact=false){
