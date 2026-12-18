@@ -126,6 +126,10 @@ dialog.settings{width:min(440px,93vw);padding:20px}
 .settings .option{gap:13px;padding:13px 10px;border:0;border-radius:10px}
 .settings .option svg{width:19px;height:19px;color:var(--muted)}
 .settings .option small:empty{display:none}
+.switch-track{display:flex;align-items:center;width:40px;height:23px;padding:3px;flex:none;border-radius:20px;background:#858f9e}
+.switch-track::before{content:"";width:17px;height:17px;background:white;border-radius:50%}
+[role=switch][aria-checked=true] .switch-track{background:var(--blue);justify-content:flex-end}
+@media(forced-colors:active){.switch-track{outline:1px solid ButtonText}.switch-track::before{background:ButtonText}}
 .settings .divider{height:1px;background:var(--line);margin:5px 10px}
 .settings .footnote{font-size:.85rem;color:var(--muted);margin:12px 0 0;text-align:center}
 .settings form .actions{margin-top:16px;justify-content:space-between}

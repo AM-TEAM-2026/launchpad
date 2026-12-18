@@ -917,19 +917,25 @@ function client(){
   dialog.addEventListener('close',cancelPicker,{once:true})
   actions(button('返回',()=>{cancelPicker();settings()},'secondary'))
  }
- async function toggleFollow(){
-  const snapshot=read(storageKey),enable=personal.follow===false
-  if(!confirm(enable?'开启后只接收未来的团队更新，现有导航保持不变。':'暂停接收团队更新？'))return
-  box.inert=true
+ async function toggleFollow(e){
+  const control=e.currentTarget,snapshot=read(storageKey),enable=personal.follow===false
+  control.disabled=true
+  control.setAttribute('aria-busy','true')
+  err.textContent=''
   try{
    const team=enable?await api():null
-   if(!dialog.open)return
+   if(!dialog.open||!control.isConnected)return
    ensureCurrent(snapshot)
    persist(enable?resume(personal,team):{...personal,follow:false})
    if(team){cloud=team;keep(cacheKey,JSON.stringify(team))}
-   settings()
-  }catch{err.textContent='无法切换同步，请刷新并联网重试。'}
-  finally{box.inert=false}
+   control.setAttribute('aria-checked',String(enable))
+   $('h3 small').textContent='团队 v'+personal.version
+  }catch{if(control.isConnected)err.textContent='无法切换同步，请刷新并联网重试。'}
+  finally{
+   control.disabled=false
+   control.removeAttribute('aria-busy')
+   if(control.isConnected&&dialog.open&&document.activeElement===document.body)control.focus({preventScroll:true})
+  }
  }
  function restoreBackup(){
   try{
@@ -949,7 +955,12 @@ function client(){
   option('导入书签',importBookmarks,'Edge')
   const hasBackup=!!read(backupKey)
   if(hasBackup)option('恢复导入前配置',restoreBackup,'最近一次')
-  option('团队模板同步',toggleFollow,personal.follow===false?'已关闭':'已开启')
+  option('团队模板同步',toggleFollow)
+  const toggle=box.lastElementChild
+  toggle.setAttribute('role','switch')
+  toggle.setAttribute('aria-checked',String(personal.follow!==false))
+  toggle.title='重新开启后仅接收未来的团队更新'
+  toggle.querySelector('small').replaceWith(make('i','switch-track'))
   divide()
   option('导出配置',()=>{
    const a=make('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(personal,null,2)],{type:'application/json'}))
