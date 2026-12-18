@@ -98,6 +98,14 @@ function client(){
   const saved=parse(storageKey)
   if(M.check(saved)){personal=saved;render();refresh()}
  })
+ $('#search').onsubmit=e=>{
+  e.preventDefault()
+  const input=$('#search input'),query=input.value.trim()
+  if(!query){input.focus();return}
+  const target=new URL('https://www.google.com/search')
+  target.searchParams.set('q',query)
+  location.assign(target.href)
+ }
  const guide=$('#guide')
  $('#help').onclick=()=>{guide.showModal();guide.scrollTop=0}
  $('#guideClose').onclick=()=>guide.close()
