@@ -22,3 +22,9 @@ button:disabled{opacity:.5;cursor:default}
 #cancel{background:var(--line);color:var(--text)}
 #error{color:light-dark(#ad2636,#ff9999)}
 #error:empty{display:none}
+.sync-option{justify-content:space-between;padding:12px 0;margin-top:8px;border-block:1px solid var(--line)}
+#follow{appearance:none;box-sizing:border-box;display:flex;align-items:center;width:40px;height:23px;padding:3px;margin:0;border:0;border-radius:20px;background:#858f9e}
+#follow::before{content:"";width:17px;height:17px;background:white;border-radius:50%}
+#follow:checked{background:light-dark(var(--blue),#417ff4);justify-content:flex-end}
+#follow:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(forced-colors:active){#follow{outline:1px solid ButtonText}#follow::before{background:ButtonText}}

@@ -68,6 +68,7 @@ async function load(ask){
   for(const node of root.children)walk($('tree'),node,[],true)
   folder($('all'),0,entries.length)
   update()
+  $('follow').checked=false
   $('intro').hidden=true
   $('pick').hidden=false
  }catch{

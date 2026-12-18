@@ -253,6 +253,7 @@ test('Packed Edge extension limits the bridge to Launchpad and requests bookmark
  for(const file of ['picker.html','picker.css','picker.js','bridge.js','newtab.html','newtab.js']){
   assert.equal(unpack(file),readFileSync('extension/'+file,'utf8'))
  }
+ assert.match(unpack('picker.html'),/继续同步团队模板<input type="checkbox" role="switch" id="follow" autocomplete="off">/)
  assert.match(unpack('picker.js'),/chrome\.bookmarks\.getTree\(/)
  assert.doesNotMatch(unpack('picker.js'),/chrome\.bookmarks\.(create|remove|move|update)|\bfetch\(/)
  assert.match(readFileSync('dist/sw.js','utf8'),/'bookmarks.js'/)

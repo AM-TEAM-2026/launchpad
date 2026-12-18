@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Launchpad 工作导航",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "打开工作导航，按需选择并导入当前 Profile 的收藏夹。",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
