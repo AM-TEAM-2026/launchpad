@@ -196,7 +196,7 @@ function client(){
    section.append(h,links);grid.append(section)
    g.items.forEach(([name,url,id,k],j)=>{
     const a=make(mode?'div':'a','row'),logo=make('span','logo')
-    drawIcon(logo,id,name)
+    drawIcon(logo,id,name,groups===fallback?null:url)
     a.append(logo)
     if(mode){
      const b=button(name,()=>edit(i,j),'editname')
@@ -300,12 +300,53 @@ function client(){
   }
   return handle
  }
- function drawIcon(logo,id,name){
+ const iconJobs=new Map(),queueIcon=lookupQueue()
+ const iconCache='caches' in window?caches.open('launchpad-logos-v1').catch(()=>null):null
+ function websiteIcon(origin){
+  if(iconJobs.has(origin))return iconJobs.get(origin)
+  async function load(){
+   const cache=await iconCache
+   const key=new URL('./logos/'+new URL(origin).hostname,location.href)
+   const saved=await cache?.match(key).then(r=>r?.json()).catch(()=>null)
+   if(saved?.until>Date.now()||!navigator.onLine)return saved?.data
+   let data=saved?.data||'',ttl=3600000
+   try{
+    const r=await request('/api/metadata',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:origin+'/'}),signal:AbortSignal.timeout(8000)})
+    if(r.ok){
+     const v=await r.json()
+     if(v.icon)data=await smallIcon(v.icon)
+     ttl=v.icon?30*86400000:86400000
+    }
+   }catch{}
+   await cache?.put(key,Response.json({data,until:Date.now()+ttl})).catch(()=>{})
+   return data
+  }
+  const job=new Promise(resolve=>queueIcon(async()=>{
+   try{resolve(await (navigator.locks?navigator.locks.request('launchpad.logo.'+origin,load):load()))}
+   catch{resolve('')}
+  }))
+  iconJobs.set(origin,job)
+  return job
+ }
+ function drawIcon(logo,id,name,url){
+  const token=Symbol()
+  logo.renderToken=token
   const fallback=()=>logo.textContent=Array.from(name.trim())[0]?.toUpperCase()||'A'
-  if(!id){fallback();return}
-  const img=new Image()
-  img.alt='';img.onerror=fallback;img.src=Object.hasOwn(icons,id)?icons[id]:id
-  logo.replaceChildren(img)
+  function paint(src){
+   if(!src){fallback();return}
+   const img=new Image()
+   img.alt='';img.onerror=()=>{if(img.parentNode===logo)fallback()}
+   img.src=src;logo.replaceChildren(img)
+  }
+  if(id?.startsWith('data:')){paint(id);return}
+  fallback()
+  if(!url)return
+  const u=new URL(url)
+  if(u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||
+   /\.(localhost|local|internal|arpa|lan|home|invalid|test|onion)$/i.test(u.hostname))return
+  websiteIcon(u.origin).then(data=>{
+   if(logo.renderToken===token&&logo.isConnected)paint(data)
+  })
  }
  async function smallIcon(src){
   const img=new Image()
@@ -335,18 +376,15 @@ function client(){
   return task=>{queue.push(task);run()}
  }
  function iconEditor(url,name,icon,pending,enqueue=task=>task()){
-  const wrap=make('div','icon-picker'),preview=make('span','logo')
-  icon.before(wrap);wrap.append(preview,icon)
+  const wrap=icon,preview=make('span','logo')
+  wrap.append(preview)
   const status=make('small','lookup')
   status.setAttribute('role','status');url.after(status)
-  const update=()=>drawIcon(preview,icon.value,name.value)
+  const original={url:url.value,name:name.value,icon:icon.value}
+  const update=()=>drawIcon(preview,icon.value,name.value,url.value===original.url?original.url:'')
   let touchedName=false,touchedIcon=false,serial=0,timer,controller
-  const selectImage=(data,text)=>{
-   if(data&&!Array.from(icon.options).some(o=>o.value===data))icon.add(new Option(text,data),0)
-   icon.value=data;update()
-  }
+  const selectImage=data=>{icon.value=data;update()}
   name.addEventListener('input',()=>{touchedName=true;update()})
-  icon.onchange=()=>{touchedIcon=true;update()}
   const file=make('input')
   file.type='file';file.hidden=true;file.accept='image/png,image/jpeg,image/webp,image/x-icon'
   wrap.append(file)
@@ -355,16 +393,20 @@ function client(){
   file.onchange=async()=>{
    const f=file.files[0];if(!f)return
    pending(file,true)
-   const src=URL.createObjectURL(f)
    touchedIcon=true
    try{
     if(f.size>2000000)throw Error()
-    selectImage(await smallIcon(src),'自定义图标');err.textContent=''
+    const src=await new Promise((resolve,reject)=>{
+     const reader=new FileReader()
+     reader.onload=()=>resolve(reader.result)
+     reader.onerror=()=>reject(reader.error)
+     reader.readAsDataURL(f)
+    })
+    selectImage(await smallIcon(src));err.textContent=''
    }catch{err.textContent='请选择 2 MB 以内的有效图片。'}
-   finally{pending(file,false);URL.revokeObjectURL(src);file.value=''}
+   finally{pending(file,false);file.value=''}
   }
   update()
-  const original={url:url.value,name:name.value,icon:icon.value}
   url.placeholder='https://example.com'
   url.oninput=()=>{
    clearTimeout(timer);controller?.abort()
@@ -406,7 +448,7 @@ function client(){
      }
      if(v.icon&&!touchedIcon){
       const data=await smallIcon(v.icon)
-      if(current===serial&&!touchedIcon)selectImage(data,'网站图标')
+      if(current===serial&&!touchedIcon)selectImage(data)
      }
     }catch{}finally{
      clearTimeout(timeout)
@@ -426,8 +468,10 @@ function client(){
    if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=1024)return u.href
   }catch{}
  }
- function iconOptions(){
-  return [['','名称首字母'],...Object.keys(icons).map(k=>[k,initial.flatMap(g=>g.items).find(a=>a[2]===k)?.[0]||k])]
+ function iconField(value=''){
+  const field=make('div','icon-picker')
+  field.value=value
+  return field
  }
  function batchEdit(direct=false){
   if(busy||dragCancel)return
@@ -435,7 +479,7 @@ function client(){
   panel(direct?'批量编辑团队模板':mode==='personal'?'批量编辑个人导航':'批量编辑团队模板')
   dialog.classList.add('batch')
   const save=button(direct?'保存模板':'应用修改',apply,'primary')
-  const list=make('div','batch-list'),options=iconOptions(),pending=trackPending(save)
+  const list=make('div','batch-list'),pending=trackPending(save)
   box.append(list)
   function input(parent,title,value,max){
    const el=make('input')
@@ -564,17 +608,13 @@ function client(){
    checks.push(()=> !head.isConnected||(g.name=category.value.trim())||invalid(category,'请填写分类名称'))
    for(const item of g.items)addRow(item)
    function addRow(item,href){
-    const row=make('div','batch-row'),address=make('div'),icon=make('select')
+    const row=make('div','batch-row'),address=make('div'),icon=iconField(item[2])
     rows.append(row)
     const pick=checkbox(row,'选择入口 '+(item[0]||href))
     pick.onchange=()=>{syncChildren();updateSelection()}
     const name=input(row,'名称',item[0],60)
     row.append(address,icon)
     const url=input(address,'网址',item[1],1024)
-    icon.setAttribute('aria-label','图标')
-    for(const [id,label] of options)icon.add(new Option(label,id))
-    if(item[2].startsWith('data:'))icon.add(new Option('当前图标',item[2]),0)
-    icon.value=item[2]
     const dispose=iconEditor(url,name,icon,pending,enqueue)
     function remove(){
      dispose();row.remove();entries.delete(item)
@@ -633,8 +673,8 @@ function client(){
     s.value=id;l.append(s);box.append(l);return s
    }
    group=select('分类',gs.map((g,k)=>[k,g.name]),i)
-   icon=select('图标',iconOptions(),v?.[2]||'')
-   if(v?.[2]?.startsWith('data:'))icon.add(new Option('当前图标',v[2],true,true),0)
+   icon=iconField(v?.[2])
+   box.append(icon)
   }
   function done(){close();render()}
   function apply(){
