@@ -1,0 +1,43 @@
+name: Launchpad Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: launchpad-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node build.mjs && node --test test.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Supabase integration
+        run: |
+          for n in {1..30}; do
+            if curl -fsS --max-time 10 https://rmnpsfblftorarjjjmxp.supabase.co/functions/v1/launchpad/api/v2 | jq -e '.groups and .published and .version and (.rev != "initial")' | grep -q true; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - uses: actions/deploy-pages@v4
+        id: deployment

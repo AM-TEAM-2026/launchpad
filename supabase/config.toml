@@ -1,0 +1,6 @@
+project_id = "launchpad"
+
+[functions.launchpad]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/launchpad/index.ts"

@@ -1,0 +1,156 @@
+<!doctype html><html lang="zh-CN"><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://rmnpsfblftorarjjjmxp.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad · 工作导航</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23216df6'/%3E%3Cpath fill='white' d='M4 14L27 5 18 28 14 18 24 8 12 17Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box} :root{color-scheme:light dark;--ink:#162744;--muted:#516480;--card:#ffffffdc;--line:#173d6418;--hover:#e7f1ff;--blue:#2465dc;--bg:#eff6ff;--pill:#ffffff7d;--solid:white}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100svh}
+canvas{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1340px;width:92%;margin:auto;padding:clamp(34px,10vh,120px) 0 44px}
+header,.tools,.brand,nav,.row,h2,.bar,.actions,.line{display:flex;align-items:center}
+header,.bar{justify-content:space-between;gap:10px}
+.brand{font-weight:720;font-size:clamp(1.6rem,2.55vw,2.25rem);letter-spacing:-.055em;gap:13px}
+.mark{width:1.3em;height:1.3em;filter:drop-shadow(0 5px 9px #1c70ed44)}
+.tools{gap:19px}time{font-size:1.12rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#date{font-size:.9rem;color:var(--muted);border-right:1px solid #869ab85c;padding-right:18px}
+.circle,.square{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--pill);border:1px solid #ffffff6e}
+.circle:hover,.square:hover,.tabs button:hover{background:var(--solid)}
+svg{width:21px;height:21px;flex:none}
+nav{margin:clamp(25px,5vh,58px) 0 24px;max-width:100%;overflow:auto;scrollbar-width:none}
+.tabs{display:flex;gap:4px;border-radius:26px;padding:5px;background:var(--pill);box-shadow:inset 0 0 0 1px #ffffff58;backdrop-filter:blur(12px)}
+.tabs button{border-radius:22px;white-space:nowrap;font-weight:550;font-size:.94rem;padding:9px 20px;transition:background .16s}
+.tabs button[aria-pressed=true],.primary{background:var(--blue);color:white;box-shadow:0 3px 8px #2163dc29}
+#groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(13px,1.5vw,24px);align-items:start}
+section{background:var(--card);border:1px solid #ffffffa6;backdrop-filter:blur(22px);border-radius:23px;padding:9px clamp(11px,1.1vw,17px) 14px;box-shadow:0 15px 44px #173c7810,0 2px 6px #11294c06;min-width:0}
+h2{margin:0 6px 7px;min-height:68px;gap:11px;letter-spacing:-.03em;font-size:1.17rem;font-weight:650;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.count{margin-left:auto;font-size:.855rem;font-weight:550;letter-spacing:0;background:var(--line);color:var(--muted);border-radius:20px;min-width:25px;text-align:center;padding:3px 7px}
+.symbol{display:grid;place-items:center;width:34px;height:34px;background:color-mix(in srgb,currentColor 12%,transparent);border-radius:11px;flex:none}
+.row{min-height:clamp(52px,6.8vh,63px);padding:9px 7px;gap:12px;text-decoration:none;color:inherit;font-weight:500;letter-spacing:-.015em;line-height:1.3;border-radius:13px;transition:background .15s,color .15s;overflow-wrap:anywhere}
+.row:hover{color:var(--blue);background:var(--hover)}
+.logo{border-radius:9px;width:32px;height:32px;background:white;display:grid;place-items:center;box-shadow:0 1px 3px #31476a14,inset 0 0 0 1px #1326450a;flex:none;color:#315997;font-weight:650}
+.logo img{width:24px;height:24px;object-fit:contain;border-radius:5px}
+#groups.single{display:block}.single section{padding:10px 20px 22px}.single .links{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.single .row{background:var(--pill);padding:18px;border:1px solid var(--line)}.single .row:hover{background:var(--hover)}
+dialog{width:min(550px,93vw);max-height:88svh;border:none;background:var(--solid);color:inherit;border-radius:22px;padding:23px;box-shadow:0 22px 90px #00163942}
+dialog::backdrop{background:#0c1c384a;backdrop-filter:blur(6px)}
+h3{margin:0;font-size:1.23rem}.square{width:32px;height:32px;border-radius:10px;background:var(--line);flex:none}
+label,p,.quiet{font-size:.9rem;color:var(--muted)}p{line-height:1.65}
+input,select{margin-top:6px;padding:10px;border:1px solid #8094ae65;border-radius:10px;background:var(--bg);width:100%;font-size:1rem}
+label{display:block;margin-top:15px}.actions{gap:8px;flex-wrap:wrap;margin-top:20px}.actions button,.link{padding:9px 14px;border-radius:10px;font-size:.91rem;font-weight:550}.link{padding:6px;color:var(--blue)}
+.secondary{background:var(--line)}.danger,#error{color:#d54141}#error:empty{display:none}
+.line{gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.line .edit{flex:1;text-align:left;overflow-wrap:anywhere;padding:6px}
+.line.category{margin-top:17px;font-weight:650;background:var(--bg);padding:6px;border-radius:12px}
+.grip{width:40px;height:36px;display:grid;place-items:center;flex:none;cursor:grab;touch-action:none;border-radius:9px;color:var(--muted);user-select:none;-webkit-user-select:none}
+.block,.block button{user-select:none;-webkit-user-select:none}
+.grip:hover,.grip:focus-visible{background:var(--hover);color:var(--blue)}
+.grip:disabled{visibility:hidden}
+.grip svg{pointer-events:none}
+dialog.sorting,dialog.sorting *{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.moving{opacity:.38}
+.ghost{position:fixed;z-index:1;pointer-events:none;margin:0!important;background:var(--solid);border-radius:12px;box-shadow:0 6px 24px #071f4636,0 0 0 2px var(--blue)}
+.before,.after{position:relative}
+.before:before,.after:after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:4px;background:var(--blue)}
+.before:before{top:-2px}.after:after{bottom:-2px}
+@media(min-width:981px) and (max-width:1199px){main{width:95%}.row{font-size:.92rem;gap:8px;padding-inline:3px}h2{font-size:1.05rem;gap:7px}}
+@media(max-width:980px){#groups,.single .links{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:38px}}
+@media(max-width:390px){.tabs button{padding-inline:7px!important;font-size:.83rem!important}.tabs{gap:0}}@media(max-width:610px){#groups,.single .links{grid-template-columns:1fr}#date{display:none}.tabs button{padding:9px 12px;font-size:.89rem}.tools{gap:10px}main{padding-top:25px}.brand{gap:9px}time{font-size:1rem}nav{margin:22px 0 18px}section{border-radius:19px}.row{min-height:50px}h2{min-height:58px}}
+@media(prefers-color-scheme:dark){:root{--ink:#f2f6ff;--muted:#c3cfe4;--card:#101e36db;--line:#bbcfff20;--hover:#294575;--bg:#111c31;--pill:#192c487d;--blue:#417ff4;--solid:#192944}.symbol{filter:brightness(1.48)}section,.circle,.square{border-color:#ffffff20}.link,.row:hover{color:#91baff}.danger,#error{color:#ff8989}.tabs{box-shadow:inset 0 0 0 1px #ffffff24}}
+[hidden]{display:none!important}
+#controls{display:flex;align-items:center;gap:9px}
+#controls button,.pill{padding:9px 16px;border-radius:22px;background:var(--pill);font-weight:550;font-size:.94rem}
+#controls .primary{background:var(--blue)}
+#controls button:hover,.pill:hover{filter:brightness(.94)}
+#controls .primary:hover{filter:brightness(1.1)}
+#editbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:28px 0 18px;padding:12px 16px;background:var(--card);border-radius:17px;backdrop-filter:blur(20px)}
+#editbar p{margin:3px 0 0}#editbar .actions{margin:0}
+#groups.editing{align-items:stretch}
+.editing section{display:flex;flex-direction:column}
+.editing .links{flex:1;min-height:26px}
+.editing .row{padding:7px 0;gap:8px}
+.editing h2{gap:7px;margin-inline:0}
+.editname{padding:4px 0;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;letter-spacing:inherit}
+.editname:hover{color:var(--blue)}
+.editname small{display:block;font-size:.8rem;margin-top:4px;color:var(--blue)}
+.grip{width:30px;flex:none}
+.editing section.drop{outline:2px solid var(--blue)}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.ghost{display:flex;align-items:center;gap:8px;opacity:.96;z-index:5;padding:10px;max-height:100px;overflow:hidden;overflow-wrap:anywhere}
+.ghost.copy:after{content:'复制';font-size:.86rem;color:var(--blue);margin-left:auto;flex:none}
+.add{display:block;width:100%;padding:10px;border:1px dashed #899ebb90;border-radius:12px;font-size:.92rem;color:var(--muted);margin-top:9px}
+.add:hover,.option:hover{background:var(--hover)}
+.option{display:flex;text-align:left;width:100%;gap:10px;align-items:center;padding:14px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.option span{flex:1}
+.option small{font-size:.85rem;color:var(--muted)}
+#notice{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--solid);box-shadow:0 3px 26px #10244c30;border-radius:16px;padding:12px 20px;z-index:6;width:max-content;max-width:92vw}
+#notice:empty{display:none}
+.hint{background:var(--bg);border-radius:12px;padding:12px;overflow-wrap:anywhere}
+@media(max-width:760px){#date,.tools time{display:none}#controls button{padding:8px 12px}.tools{gap:9px}#controls{gap:5px}}
+@media(max-width:480px){.brand{font-size:1.35rem}.tools{gap:6px}body[data-edit] header{flex-wrap:wrap}body[data-edit] .tools{width:100%;justify-content:flex-end}.actions button{padding:9px 11px}}
+.resources,.resources>*{display:flex;align-items:center}
+.resources{background:var(--pill);border-radius:24px;white-space:nowrap}
+.resources>*{font-size:.9rem;font-weight:550;text-decoration:none;color:inherit;gap:6px;padding:10px 14px;border-radius:22px}
+.resources>*:hover{background:var(--solid)}
+.resources svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body[data-edit] .resources{display:none}
+#guide{width:min(780px,95vw);max-height:93svh}
+#guide .bar{margin-bottom:14px}
+#guide .step{display:flex;align-items:baseline;gap:9px;margin:10px 0;line-height:1.55;font-size:.97rem}
+.step b,.shot i{display:grid;place-items:center;background:#205ed6;color:white;width:22px;height:22px;border-radius:50%;flex:none;font:bold 14px Arial}
+#guide a,#copyEdge{font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+#copyEdge{padding:0 5px;font-size:.9rem}
+#guide code{font-size:.92em;user-select:all}
+.shot{display:block;position:relative;margin:15px auto;max-width:670px;cursor:zoom-in}
+.shot img{width:100%;display:block;border-radius:12px}
+.shot i{position:absolute;box-shadow:0 0 0 2px white;transform:translate(-50%,-50%);font-size:clamp(10px,1.7vw,14px);width:clamp(15px,3vw,22px);height:auto;aspect-ratio:1}
+.shot span{position:absolute;border:2px solid #76bbff;border-radius:6px;box-shadow:0 0 0 1px #001d49}
+#guide p{margin:5px 0}#guide strong{margin-right:10px;color:var(--ink)}
+@media(prefers-color-scheme:dark){#guide a,#copyEdge{color:#91baff}}
+@media(max-width:1020px){.tools #date{display:none}}
+@media(max-width:790px){.tools time{display:none}.resources>*{padding:9px 10px}}
+@media(max-width:665px){header{position:relative}body:not([data-edit]) header{padding-bottom:54px}.resources{position:absolute;right:0;top:calc(100% - 38px)}#guide{padding:15px}.resources>*{font-size:.875rem}}
+dialog.settings{width:min(440px,93vw);padding:20px}
+.settings h3{display:flex;align-items:center;gap:10px}
+.settings h3 small{font-size:.8rem;font-weight:500;color:var(--muted);border-radius:8px;background:var(--line);padding:3px 8px}
+.settings #content{margin-top:14px}
+.settings .option{gap:13px;padding:13px 10px;border:0;border-radius:10px}
+.settings .option svg{width:19px;height:19px;color:var(--muted)}
+.settings .option small:empty{display:none}
+.settings .divider{height:1px;background:var(--line);margin:5px 10px}
+.settings .footnote{font-size:.85rem;color:var(--muted);margin:12px 0 0;text-align:center}
+.settings form .actions{margin-top:16px;justify-content:space-between}
+.settings form .primary{flex:1;min-height:40px}
+.settings form input{padding:11px 12px;border-color:var(--line)}
+.settings form input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.settings form label{font-weight:500}
+.settings form input{font-weight:400}
+.settings .option:disabled{opacity:.65}
+.settings .option.pending small{color:var(--blue);font-weight:600}
+@media(prefers-color-scheme:dark){.settings .option.pending small{color:#91baff}}
+.icon-picker{display:flex;align-items:center;gap:10px;margin-top:6px}
+.icon-picker select{margin:0;min-width:0;flex:1}
+.icon-picker button{flex:none}
+.lookup:not(:empty){display:block;margin-top:4px}
+</style></head>
+<body><canvas aria-hidden="true"></canvas><main>
+<header><div class="brand"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="air" x2=".7" y2="1"><stop stop-color="#51b6ff"/><stop offset="1" stop-color="#1759eb"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#air)"/><path fill="#fff" d="M8 21.2 39 9 26 40l-5.8-13.3L34 14 18.2 25Z"/></svg>Launchpad</div>
+<div class="tools"><span id="date"></span><time></time>
+<div class="resources">
+<button id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 4 6 4 2 5v14q5-1.5 10 1 5-2.5 10-1V5q-5-1.5-10 1v14"/></svg>使用说明</button>
+<a href="./launchpad-edge.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>下载 Edge 插件</a>
+</div><div id="controls"></div><button id="manage" class="circle" aria-label="导航设置" title="导航设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg></button></div></header>
+<nav aria-label="分类"><div class="tabs"></div></nav><div id="editbar" hidden></div><div id="groups"></div></main><div role="status" id="notice"></div>
+<dialog><div class="bar"><h3></h3><button class="square" id="close" aria-label="关闭">✕</button></div><div id="content"></div><p id="error" role="alert"></p></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="bar"><h3 id="guideTitle">使用说明</h3><button id="guideClose" class="square" aria-label="关闭说明">✕</button></div>
+<p>每个 Profile 安装一次，共用同一文件夹。</p>
+<div class="step"><b>1</b><span><a href="./launchpad-edge.zip" download>下载插件</a>并解压。将 <code>launchpad-edge</code> 放到固定位置，安装后不要移动。</span></div>
+<div class="step"><b>2</b><span>打开 <code>edge://extensions/</code>（<button id="copyEdge">复制地址</button>），开启「开发人员模式」。</span></div>
+<div class="step"><b>3</b><span>点「加载解压缩的扩展」，选择含 <code>manifest.json</code> 的文件夹。确认插件已启用，按 ⌘ + T 测试。</span></div>
+<a class="shot" href="./edge-guide.png" target="_blank" rel="noopener" title="查看大图"><img src="./edge-guide.png" loading="lazy" width="1340" style="aspect-ratio:1340/645" alt="Edge 扩展页左下角开启 Developer mode，右上方点 Load Unpacked，检查 Launchpad 工作导航右侧开关">
+<span style="left:2.7%;top:87.8%;width:19.8%;height:7.2%"></span><i style="left:25.3%;top:91.4%">2</i>
+<span style="left:59.5%;top:15.5%;width:11.5%;height:6.7%"></span><i style="left:56.7%;top:18.8%">3</i>
+<span style="left:84%;top:28.9%;width:4.8%;height:6.4%"></span></a>
+<p><strong>编辑</strong>点「编辑」增删入口或拖动排序，按住 Option 拖动复制。点「完成」保存。</p>
+<p><strong>备份</strong>右上角「导航设置」可导出、导入 JSON。导入会覆盖当前个人配置。</p>
+<p><strong>更新</strong>新版本自动合并，保留个人修改。网址冲突只在编辑时提示。</p>
+</dialog>
+<script type="module" src="./app.js"></script></body></html>
