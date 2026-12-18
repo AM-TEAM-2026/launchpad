@@ -104,15 +104,15 @@ body[data-edit] .resources{display:none}
 #guide .bar{margin-bottom:14px}
 #guide .step{display:flex;align-items:baseline;gap:9px;margin:10px 0;line-height:1.55;font-size:.97rem}
 .step b,.shot i{display:grid;place-items:center;background:#205ed6;color:white;width:22px;height:22px;border-radius:50%;flex:none;font:bold 14px Arial}
-#guide a,#copyEdge{font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-#copyEdge{padding:0 5px;font-size:.9rem}
+#guide a{font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+#edgeStatus:not(:empty){display:block;color:var(--muted)}
 #guide code{font-size:.92em;user-select:all}
 .shot{display:block;position:relative;margin:15px auto;max-width:670px;cursor:zoom-in}
 .shot img{width:100%;display:block;border-radius:12px}
 .shot i{position:absolute;box-shadow:0 0 0 2px white;transform:translate(-50%,-50%);font-size:clamp(10px,1.7vw,14px);width:clamp(15px,3vw,22px);height:auto;aspect-ratio:1}
 .shot span{position:absolute;border:2px solid #76bbff;border-radius:6px;box-shadow:0 0 0 1px #001d49}
 #guide p{margin:5px 0}#guide strong{margin-right:10px;color:var(--ink)}
-:root[data-theme=dark] #guide a,:root[data-theme=dark] #copyEdge{color:#91baff}
+:root[data-theme=dark] #guide a{color:#91baff}
 @media(max-width:1090px){.tools #date{display:none}}
 @media(max-width:860px){.tools time{display:none}.resources>*{padding:9px 10px}}
 @media(max-width:730px){header{position:relative}body:not([data-edit]) header{padding-bottom:54px}.resources{position:absolute;right:0;top:calc(100% - 38px)}#guide{padding:15px}.resources>*{font-size:.875rem}}
@@ -164,7 +164,6 @@ dialog.batch{width:min(1100px,96vw);padding:18px}
 <div class="tools"><span id="date"></span><time></time>
 <div class="resources">
 <button id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 4 6 4 2 5v14q5-1.5 10 1 5-2.5 10-1V5q-5-1.5-10 1v14"/></svg>使用说明</button>
-<a href="./launchpad-edge.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>下载 Edge 插件</a>
 </div><div id="controls"></div><button id="theme" class="circle" aria-label="切换明暗模式">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path class="moon" d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/>
@@ -181,8 +180,8 @@ dialog.batch{width:min(1100px,96vw);padding:18px}
 <dialog id="guide" aria-labelledby="guideTitle">
 <div class="bar"><h3 id="guideTitle">使用说明</h3><button id="guideClose" class="square" aria-label="关闭说明">✕</button></div>
 <p>每个 Profile 安装一次，共用同一文件夹。</p>
-<div class="step"><b>1</b><span>从首页右上角下载插件并解压。安装后请勿移动 <code>launchpad-edge</code> 文件夹。</span></div>
-<div class="step"><b>2</b><span>打开 <code>edge://extensions/</code>（<button id="copyEdge">复制地址</button>），开启「开发人员模式」。</span></div>
+<div class="step"><b>1</b><span><a href="./launchpad-edge.zip" download>下载 Edge 插件</a>并解压。安装后请勿移动 <code>launchpad-edge</code> 文件夹。</span></div>
+<div class="step"><b>2</b><span>打开 <a id="copyEdge" href="edge://extensions/" title="尝试打开并复制地址"><code>edge://extensions/</code></a>，开启「开发人员模式」。<small id="edgeStatus" role="status"></small></span></div>
 <div class="step"><b>3</b><span>点「加载解压缩的扩展」，选择含 <code>manifest.json</code> 的文件夹。确认插件已启用，按 ⌘ + T 测试。</span></div>
 <a class="shot" href="./edge-guide.png" target="_blank" rel="noopener" title="查看大图"><img src="./edge-guide.png" loading="lazy" width="1340" style="aspect-ratio:1340/645" alt="Edge 扩展页左下角开启 Developer mode，右上方点 Load Unpacked，检查 Launchpad 工作导航右侧开关">
 <span style="left:2.7%;top:87.8%;width:19.8%;height:7.2%"></span><i style="left:25.3%;top:91.4%">2</i>

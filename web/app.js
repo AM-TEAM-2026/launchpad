@@ -107,13 +107,17 @@ function client(){
   location.assign(target.href)
  }
  const guide=$('#guide')
- $('#help').onclick=()=>{guide.showModal();guide.scrollTop=0}
+ $('#help').onclick=()=>{$('#edgeStatus').textContent='';guide.showModal();guide.scrollTop=0}
  $('#guideClose').onclick=()=>guide.close()
  $('#copyEdge').onclick=async e=>{
-  const b=e.currentTarget
-  try{await navigator.clipboard.writeText('edge://extensions/');b.textContent='已复制'}
-  catch{b.textContent='请手动复制'}
-  setTimeout(()=>b.textContent='复制地址',2000)
+  const link=e.currentTarget,status=$('#edgeStatus')
+  try{
+   await navigator.clipboard.writeText(link.getAttribute('href'))
+   status.textContent='地址已复制。若未跳转，请粘贴到 Edge 地址栏并回车。'
+  }catch{
+   window.getSelection()?.selectAllChildren(link)
+   status.textContent='若未跳转，请手动复制地址到 Edge 地址栏并回车。'
+  }
  }
  function panel(title,compact=false){
   dialog.classList.remove('batch')
