@@ -2,42 +2,6 @@ import {model} from './model.js'
 import {initial,icons} from './defaults.js'
 function client(){
  const $=s=>document.querySelector(s), make=(tag,cls='',txt='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n}
- const dark=matchMedia('(prefers-color-scheme:dark)')
- function paint(){
- const c=$('canvas'),x=c.getContext('2d'),night=dark.matches
- let seed=27111
- const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
- const w=c.width=Math.min(2600,Math.round(innerWidth*devicePixelRatio)),h=c.height=Math.round(innerHeight*w/innerWidth)
- const sky=x.createLinearGradient(0,0,0,h)
- const palette=night?['#102344','#304877','#a48493','#4c6988','#152e50']:['#bad9ff','#e5f3ff','#ffe4c8','#bbdbed','#7caecc']
- ;[0,.44,.699,.705,1].forEach((s,i)=>sky.addColorStop(s,palette[i]))
- x.fillStyle=sky;x.fillRect(0,0,w,h)
- const glow=x.createRadialGradient(.69*w,.61*h,0,.69*w,.61*h,.64*w)
- glow.addColorStop(0,night?'#ffabb651':'#fff4dbdf');glow.addColorStop(1,'#fff0cf00')
- x.fillStyle=glow;x.fillRect(0,0,w,h)
- if(night)for(let i=0;i<190;i++){x.fillStyle='rgba(255,255,255,'+rnd()*.72+')';x.fillRect(w*rnd(),h*rnd()*.56,2,2)}
- function ridge(i,left,right,mid,amp,color){
- const heights=[],n=2048
- function subdivide(a,b,s){if(b-a<2)return;const m=(a+b)/2;heights[m]=(heights[a]+heights[b])/2+s*(rnd()-.5);subdivide(a,m,s*.57);subdivide(m,b,s*.57)}
- heights[0]=left;heights[1280]=mid;heights[n]=right
- for(const [a,b] of [[0,1024],[1024,n]]){heights[1024]=mid;subdivide(a,b,amp)}
- x.beginPath();x.moveTo(0,h)
- for(let j=0;j<=n;j++)x.lineTo(j*w/n,h*heights[j])
- x.lineTo(w,h);x.closePath();x.fillStyle=color;x.fill()
- if(i>=3){
- for(let j=0;j<n;j+=2){
- let u=j*w/n,v=h*heights[j]+5,z=(.002+rnd()**3*.018)*h*(i-2)
- x.beginPath();x.moveTo(u,v-z);x.lineTo(u-z*.17,v);x.lineTo(u+z*.17,v);x.fill()
- }}
- }
- const colors=night?['#54668c','#3c5378','#283e62','#192f4e','#0e203c']:['#b2c8e2','#8daed0','#6995bb','#406f98','#254e78']
- ridge(0,.47,.4,.69,.23,colors[0]);ridge(1,.55,.48,.73,.18,colors[1]);ridge(2,.63,.66,.74,.21,colors[2])
- const lake=x.createLinearGradient(0,.755*h,0,h);lake.addColorStop(0,night?'#8983a1':'#f0dfd2');lake.addColorStop(.45,night?'#3c587c':'#99c6df');lake.addColorStop(1,night?'#223b60':'#659ac2')
- x.fillStyle=lake;x.fillRect(0,.753*h,w,h*.25)
- for(let i=0;i<2000;i++){x.fillStyle='rgba(255,255,255,'+rnd()*.26+')';x.fillRect(rnd()*w,(.753+rnd()*.25)*h,rnd()*w*.04,1)}
- ridge(3,.67,.59,.99,.17,colors[3]);ridge(4,.78,.79,1.13,.24,colors[4])
- }
- paint();dark.onchange=paint;let timer;window.onresize=()=>{clearTimeout(timer);timer=setTimeout(paint,120)}
  function tick(){const now=new Date();$('time').textContent=now.toTimeString().slice(0,5);$('#date').textContent=now.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})}
  tick();setInterval(tick,10000)
  const paths={

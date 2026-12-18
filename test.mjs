@@ -186,6 +186,7 @@ test('Deleted personal URLs remain as local links when admin removes the origina
 test('Pages has relative paths and only the expected extension',()=>{
  const html=readFileSync('dist/index.html','utf8')
  assert.match(html,/下载 Edge 插件/)
+ assert.equal(html.split('href="./launchpad-edge.zip"').length-1,1)
  assert(!html.includes('href="/'))
  assert(readFileSync('dist/launchpad-edge.zip').readUInt32LE()===0x04034b50)
  assert.equal(readFileSync('dist/edge-guide.png').toString('ascii',1,4),'PNG')
