@@ -12,6 +12,24 @@ function client(){
  const button=(name,fn,cls='')=>{const b=make('button',cls,name);b.onclick=fn;return b}
  const read=k=>{try{return localStorage.getItem(k)}catch{}}
  function keep(k,v){try{localStorage.setItem(k,v)}catch{}}
+ const themeKey='launchpad.theme',themeButton=$('#theme'),systemTheme=matchMedia('(prefers-color-scheme: dark)')
+ let preference=read(themeKey)
+ function applyTheme(){
+  const dark=preference==='dark'||(preference!=='light'&&systemTheme.matches)
+  document.documentElement.dataset.theme=dark?'dark':'light'
+  themeButton.title=dark?'切换到浅色模式':'切换到深色模式'
+  themeButton.setAttribute('aria-label',themeButton.title)
+ }
+ themeButton.onclick=()=>{
+  preference=document.documentElement.dataset.theme==='dark'?'light':'dark'
+  keep(themeKey,preference)
+  applyTheme()
+ }
+ systemTheme.addEventListener('change',applyTheme)
+ window.addEventListener('storage',e=>{
+  if(e.key===themeKey||e.key===null){preference=read(themeKey);applyTheme()}
+ })
+ applyTheme()
  const endpoint='https://rmnpsfblftorarjjjmxp.supabase.co/functions/v1/launchpad'
  const storage='launchpad.admin.session'
  async function request(path,opts){
@@ -90,6 +108,7 @@ function client(){
   setTimeout(()=>b.textContent='复制地址',2000)
  }
  function panel(title,compact=false){
+  dialog.classList.remove('batch')
   dialog.classList.toggle('settings',compact)
   $('h3').textContent=title;box.replaceChildren();err.textContent=''
   if(!dialog.open)dialog.showModal()
@@ -149,7 +168,7 @@ function client(){
   const info=make('div')
   info.append(make('strong','',admin?'编辑团队默认模板':'编辑个人导航'),make('p','',admin?'保存仅影响新用户，发布后同步给所有人。':'拖动手柄排序或跨分类移动，按住 Option 拖动可复制。'))
   const tools=make('div','actions')
-  tools.append(button('＋ 添加分类',()=>edit(-1),'secondary'))
+  tools.append(button('批量编辑',()=>batchEdit(),'secondary'),button('＋ 添加分类',()=>edit(-1),'secondary'))
   bar.append(info,tools)
   for(const el of [...c.children,...tools.children])el.disabled=busy
  }
@@ -298,7 +317,14 @@ function client(){
   canvas.getContext('2d').drawImage(img,(48-w)/2,(48-h)/2,w,h)
   return canvas.toDataURL('image/png')
  }
- function iconEditor(url,name,icon,confirmButton){
+ function trackPending(save){
+  const waiting=new Set()
+  return (key,active)=>{
+   if(active)waiting.add(key);else waiting.delete(key)
+   save.disabled=waiting.size>0
+  }
+ }
+ function iconEditor(url,name,icon,pending){
   const wrap=make('div','icon-picker'),preview=make('span','logo')
   icon.before(wrap);wrap.append(preview,icon)
   const status=make('small','lookup')
@@ -318,13 +344,14 @@ function client(){
   wrap.append(upload)
   file.onchange=async()=>{
    const f=file.files[0];if(!f)return
+   pending(file,true)
    const src=URL.createObjectURL(f)
    touchedIcon=true
    try{
     if(f.size>2000000)throw Error()
     selectImage(await smallIcon(src),'自定义图标');err.textContent=''
    }catch{err.textContent='请选择 2 MB 以内的有效图片。'}
-   finally{URL.revokeObjectURL(src);file.value=''}
+   finally{pending(file,false);URL.revokeObjectURL(src);file.value=''}
   }
   update()
   const original={url:url.value,name:name.value,icon:icon.value}
@@ -333,7 +360,7 @@ function client(){
    clearTimeout(timer);controller?.abort()
    const current=++serial
    status.textContent=''
-   confirmButton.disabled=false
+   pending(url,false)
    if(url.value.trim()===original.url){
     if(!touchedName)name.value=original.name
     if(!touchedIcon)icon.value=original.icon
@@ -351,7 +378,7 @@ function client(){
    const fallback=u.hostname.replace(/^www\./i,'').slice(0,60)
    if(!touchedName)name.value=fallback
    update()
-   confirmButton.disabled=true
+   pending(url,true)
    status.textContent='正在识别…'
    timer=setTimeout(async()=>{
     if(!url.isConnected||!dialog.open)return
@@ -373,9 +400,78 @@ function client(){
      }
     }catch{}finally{
      clearTimeout(timeout)
-     if(current===serial){status.textContent='';confirmButton.disabled=false}
+     if(current===serial){status.textContent='';pending(url,false)}
     }
    },550)
+  }
+ }
+ function siteUrl(value){
+  const raw=value.trim()
+  try{
+   const u=new URL(raw.includes('://')?raw:'https://'+raw)
+   if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=1024)return u.href
+  }catch{}
+ }
+ function iconOptions(){
+  return [['','名称首字母'],...Object.keys(icons).map(k=>[k,initial.flatMap(g=>g.items).find(a=>a[2]===k)?.[0]||k])]
+ }
+ function batchEdit(direct=false){
+  if(busy||dragCancel)return
+  const groups=clone(direct?cloud.groups:draft.groups),checks=[]
+  panel(direct?'批量编辑团队模板':mode==='personal'?'批量编辑个人导航':'批量编辑团队模板')
+  dialog.classList.add('batch')
+  const save=button(direct?'保存模板':'应用修改',apply,'primary')
+  const list=make('div','batch-list'),options=iconOptions(),pending=trackPending(save)
+  box.append(list)
+  function input(parent,title,value,max){
+   const el=make('input')
+   el.setAttribute('aria-label',title);el.value=value;el.maxLength=max
+   el.spellcheck=false;parent.append(el)
+   return el
+  }
+  function invalid(el,message){
+   err.textContent=message;el.focus();el.select()
+   return false
+  }
+  for(const g of groups){
+   const head=make('div','batch-head')
+   list.append(head)
+   const category=input(head,'分类名称',g.name,30)
+   head.append(make('span','',g.items.length+' 个入口'))
+   checks.push(()=> (g.name=category.value.trim())||invalid(category,'请填写分类名称'))
+   for(const item of g.items){
+    const row=make('div','batch-row'),address=make('div'),icon=make('select')
+    list.append(row)
+    const name=input(row,'名称',item[0],60)
+    row.append(address,icon)
+    const url=input(address,'网址',item[1],1024)
+    icon.setAttribute('aria-label','图标')
+    for(const [id,label] of options)icon.add(new Option(label,id))
+    if(item[2].startsWith('data:'))icon.add(new Option('当前图标',item[2]),0)
+    icon.value=item[2]
+    iconEditor(url,name,icon,pending)
+    checks.push(()=>{
+     if(!name.value.trim())return invalid(name,'请填写入口名称')
+     const href=url.value===item[1]?item[1]:siteUrl(url.value)
+     if(!href)return invalid(url,'请填写有效的 HTTPS 网址，不含账号或密码')
+     item[0]=name.value.trim();item[1]=href;item[2]=icon.value
+     return true
+    })
+   }
+  }
+  actions(save,button('取消',direct?adminPanel:close,'secondary'))
+  box.lastElementChild.append(make('small','',direct?'保存后需发布才会同步给现有用户。':mode==='personal'?'应用后点「完成」保存到当前 Profile。':'应用后点「保存模板」。'))
+  function apply(){
+   if(save.disabled||!checks.every(check=>check()))return
+   if(!M.valid(groups,mode==='personal')){err.textContent='请检查分类、入口和图标格式';return}
+   if(direct)begin('admin')
+   if(mode==='personal')draft.conflicts=draft.conflicts.filter(id=>{
+    const entry=M.item(groups,id)
+    return entry&&entry[1]!==M.item(draft.base,id)?.[1]
+   })
+   draft.groups=groups
+   if(direct)commit()
+   else{close();render()}
   }
  }
  function edit(i,j){
@@ -398,7 +494,7 @@ function client(){
     s.value=id;l.append(s);box.append(l);return s
    }
    group=select('分类',gs.map((g,k)=>[k,g.name]),i)
-   icon=select('图标',[['','名称首字母'],...Object.keys(icons).map(k=>[k,initial.flatMap(g=>g.items).find(a=>a[2]===k)?.[0]||k])],v?.[2]||'')
+   icon=select('图标',iconOptions(),v?.[2]||'')
    if(v?.[2]?.startsWith('data:'))icon.add(new Option('当前图标',v[2],true,true),0)
   }
   function done(){close();render()}
@@ -409,12 +505,12 @@ function client(){
     if(isNew)gs.push({id:M.uid(),name:n,items:[]})
     else g.name=n
    }else{
-    let u
-    try{const raw=url.value.trim();u=new URL(raw.includes('://')?raw:'https://'+raw);if(u.protocol!=='https:'||u.username||u.password||u.href.length>1024)throw Error()}catch{err.textContent='请填写有效的 HTTPS 网址，不含账号或密码';return}
-    const entry=[n,u.href,icon.value,v?.[3]||M.uid()]
+    const href=siteUrl(url.value)
+    if(!href){err.textContent='请填写有效的 HTTPS 网址，不含账号或密码';return}
+    const entry=[n,href,icon.value,v?.[3]||M.uid()]
     if(!isNew&&+group.value===i)g.items[j]=entry
     else{if(!isNew)g.items.splice(j,1);gs[group.value].items.push(entry)}
-    if(base&&base[1]===u.href)draft.conflicts=draft.conflicts.filter(k=>k!==v[3])
+    if(base&&base[1]===href)draft.conflicts=draft.conflicts.filter(k=>k!==v[3])
    }
    done()
   }
@@ -431,7 +527,7 @@ function client(){
    done()
   },'danger'))
   actions(...btns)
-  if(!cat)iconEditor(url,name,icon,btns[0])
+  if(!cat)iconEditor(url,name,icon,trackPending(btns[0]))
   ;(isNew&&!cat?url:name).focus()
  }
  async function accountRequest(action,details){
@@ -512,6 +608,7 @@ function client(){
   $('h3').append(make('small','','已发布 v'+cloud.version))
   const changed=JSON.stringify(cloud.groups)!==JSON.stringify(cloud.published)
   option('编辑默认模板',()=>begin('admin'),cloud.groups.length+' 个分类')
+  option('批量编辑',()=>batchEdit(true),M.all(cloud.groups).length+' 个入口')
   option('发布新版本',async()=>{
    if(!confirm('发布 v'+(cloud.version+1)+'？所有用户将同步更新，个人修改会保留。'))return
    publish.disabled=true;busy=true;box.inert=true
@@ -528,6 +625,7 @@ function client(){
   option('退出登录',logout)
   optionIcons([
    'M13 6H5v14h14v-8M10 14l1-4 8-8 3 3-8 8-4 1ZM17 4l3 3',
+   'M3 4h18v16H3zM3 10h18M3 15h18M10 4v16',
    'M4 14v5h16v-5M12 15V3m-5 5 5-5 5 5',
    'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 15v2',
    'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'

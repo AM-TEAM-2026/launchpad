@@ -1,7 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://rmnpsfblftorarjjjmxp.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><html lang="zh-CN"><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://rmnpsfblftorarjjjmxp.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-E5aqC73+fUNqLyfqLsKOrq0I4KQcYVryPhQI65sv0hk='; form-action 'none'; object-src 'none'; base-uri 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Launchpad · 工作导航</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23216df6'/%3E%3Cpath fill='white' d='M4 14L27 5 18 28 14 18 24 8 12 17Z'/%3E%3C/svg%3E">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('launchpad.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
 <style>
-*{box-sizing:border-box} :root{color-scheme:light dark;--ink:#1d2532;--muted:#586373;--card:#ffffff;--line:#173d6418;--hover:#e7f1ff;--blue:#2465dc;--bg:#f4f5f7;--pill:#ffffff;--solid:white}
+*{box-sizing:border-box} :root{color-scheme:light;--ink:#1d2532;--muted:#586373;--card:#ffffff;--line:#173d6418;--hover:#e7f1ff;--blue:#2465dc;--bg:#f4f5f7;--pill:#ffffff;--solid:white}
 body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100svh}
 button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:disabled{opacity:.4;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -52,7 +53,7 @@ dialog.sorting,dialog.sorting *{cursor:grabbing;user-select:none;-webkit-user-se
 @media(min-width:981px) and (max-width:1199px){main{width:95%}.row{font-size:.92rem;gap:8px;padding-inline:3px}h2{font-size:1.05rem;gap:7px}}
 @media(max-width:980px){#groups,.single .links{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:38px}}
 @media(max-width:390px){.tabs button{padding-inline:7px!important;font-size:.83rem!important}.tabs{gap:0}}@media(max-width:610px){#groups,.single .links{grid-template-columns:1fr}#date{display:none}.tabs button{padding:9px 12px;font-size:.89rem}.tools{gap:10px}main{padding-top:25px}.brand{gap:9px}time{font-size:1rem}nav{margin:22px 0 18px}section{border-radius:19px}.row{min-height:50px}h2{min-height:58px}}
-@media(prefers-color-scheme:dark){:root{--ink:#f3f5f8;--muted:#bcc3ce;--card:#212429;--line:#bbcfff20;--hover:#294575;--bg:#15171b;--pill:#25292f;--blue:#417ff4;--solid:#25292f}.symbol{filter:brightness(1.48)}section,.circle,.square{border-color:#ffffff20}.link,.row:hover{color:#91baff}.danger,#error{color:#ff8989}.tabs{box-shadow:inset 0 0 0 1px var(--line)}}
+:root[data-theme=dark]{color-scheme:dark;--ink:#f3f5f8;--muted:#bcc3ce;--card:#212429;--line:#bbcfff20;--hover:#294575;--bg:#15171b;--pill:#25292f;--blue:#417ff4;--solid:#25292f}:root[data-theme=dark] .symbol{filter:brightness(1.48)}:root[data-theme=dark] section,:root[data-theme=dark] .circle,:root[data-theme=dark] .square{border-color:#ffffff20}:root[data-theme=dark] .link,:root[data-theme=dark] .row:hover{color:#91baff}:root[data-theme=dark] .danger,:root[data-theme=dark] #error{color:#ff8989}:root[data-theme=dark] .tabs{box-shadow:inset 0 0 0 1px var(--line)}
 [hidden]{display:none!important}
 #controls{display:flex;align-items:center;gap:9px}
 #controls button,.pill{padding:9px 16px;border-radius:22px;background:var(--pill);font-weight:550;font-size:.94rem}
@@ -102,10 +103,10 @@ body[data-edit] .resources{display:none}
 .shot i{position:absolute;box-shadow:0 0 0 2px white;transform:translate(-50%,-50%);font-size:clamp(10px,1.7vw,14px);width:clamp(15px,3vw,22px);height:auto;aspect-ratio:1}
 .shot span{position:absolute;border:2px solid #76bbff;border-radius:6px;box-shadow:0 0 0 1px #001d49}
 #guide p{margin:5px 0}#guide strong{margin-right:10px;color:var(--ink)}
-@media(prefers-color-scheme:dark){#guide a,#copyEdge{color:#91baff}}
-@media(max-width:1020px){.tools #date{display:none}}
-@media(max-width:790px){.tools time{display:none}.resources>*{padding:9px 10px}}
-@media(max-width:665px){header{position:relative}body:not([data-edit]) header{padding-bottom:54px}.resources{position:absolute;right:0;top:calc(100% - 38px)}#guide{padding:15px}.resources>*{font-size:.875rem}}
+:root[data-theme=dark] #guide a,:root[data-theme=dark] #copyEdge{color:#91baff}
+@media(max-width:1090px){.tools #date{display:none}}
+@media(max-width:860px){.tools time{display:none}.resources>*{padding:9px 10px}}
+@media(max-width:730px){header{position:relative}body:not([data-edit]) header{padding-bottom:54px}.resources{position:absolute;right:0;top:calc(100% - 38px)}#guide{padding:15px}.resources>*{font-size:.875rem}}
 dialog.settings{width:min(440px,93vw);padding:20px}
 .settings h3{display:flex;align-items:center;gap:10px}
 .settings h3 small{font-size:.8rem;font-weight:500;color:var(--muted);border-radius:8px;background:var(--line);padding:3px 8px}
@@ -123,11 +124,24 @@ dialog.settings{width:min(440px,93vw);padding:20px}
 .settings form input{font-weight:400}
 .settings .option:disabled{opacity:.65}
 .settings .option.pending small{color:var(--blue);font-weight:600}
-@media(prefers-color-scheme:dark){.settings .option.pending small{color:#91baff}}
+:root[data-theme=dark] .settings .option.pending small{color:#91baff}
 .icon-picker{display:flex;align-items:center;gap:10px;margin-top:6px}
 .icon-picker select{margin:0;min-width:0;flex:1}
 .icon-picker button{flex:none}
 .lookup:not(:empty){display:block;margin-top:4px}
+#theme{padding:0}
+:root[data-theme=dark] .moon,:root:not([data-theme=dark]) .sun,body[data-edit] #theme{display:none}
+@media(max-width:370px){body:not([data-edit]) header{flex-wrap:wrap}.tools{margin-left:auto}}
+dialog.batch{width:min(1100px,96vw);padding:18px}
+.batch-list{max-height:60svh;overflow:auto;overscroll-behavior:contain;padding:0 5px 5px}
+.batch-head,.batch-row{display:grid;align-items:center;gap:10px}
+.batch-head{grid-template-columns:minmax(0,240px) auto;margin:16px 0 5px;font-size:.9rem;color:var(--muted)}
+.batch-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(245px,1fr);padding:6px 0;border-bottom:1px solid var(--line)}
+.batch-list input,.batch-list select,.batch-list .icon-picker{margin:0;min-width:0;font-size:.9rem}
+.batch-list input,.batch-list select{padding:9px}
+.batch-head input{font-weight:650;color:var(--ink)}
+.batch .actions small{color:var(--muted)}
+@media(max-width:780px){.batch-row{grid-template-columns:minmax(0,1fr);padding:12px 0}.batch-list{max-height:52svh}}
 </style></head>
 <body><main>
 <header><div class="brand"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="air" x2=".7" y2="1"><stop stop-color="#51b6ff"/><stop offset="1" stop-color="#1759eb"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#air)"/><path fill="#fff" d="M8 21.2 39 9 26 40l-5.8-13.3L34 14 18.2 25Z"/></svg>Launchpad</div>
@@ -135,7 +149,11 @@ dialog.settings{width:min(440px,93vw);padding:20px}
 <div class="resources">
 <button id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 4 6 4 2 5v14q5-1.5 10 1 5-2.5 10-1V5q-5-1.5-10 1v14"/></svg>使用说明</button>
 <a href="./launchpad-edge.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>下载 Edge 插件</a>
-</div><div id="controls"></div><button id="manage" class="circle" aria-label="导航设置" title="导航设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg></button></div></header>
+</div><div id="controls"></div><button id="theme" class="circle" aria-label="切换明暗模式">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path class="moon" d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+</svg></button><button id="manage" class="circle" aria-label="导航设置" title="导航设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg></button></div></header>
 <nav aria-label="分类"><div class="tabs"></div></nav><div id="editbar" hidden></div><div id="groups"></div></main><div role="status" id="notice"></div>
 <dialog><div class="bar"><h3></h3><button class="square" id="close" aria-label="关闭">✕</button></div><div id="content"></div><p id="error" role="alert"></p></dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
@@ -148,7 +166,7 @@ dialog.settings{width:min(440px,93vw);padding:20px}
 <span style="left:2.7%;top:87.8%;width:19.8%;height:7.2%"></span><i style="left:25.3%;top:91.4%">2</i>
 <span style="left:59.5%;top:15.5%;width:11.5%;height:6.7%"></span><i style="left:56.7%;top:18.8%">3</i>
 <span style="left:84%;top:28.9%;width:4.8%;height:6.4%"></span></a>
-<p><strong>编辑</strong>点「编辑」增删入口或拖动排序，按住 Option 拖动复制。点「完成」保存。</p>
+<p><strong>编辑</strong>点「编辑」增删入口、批量编辑或拖动排序，按住 Option 拖动复制。点「完成」保存。</p>
 <p><strong>备份</strong>右上角「导航设置」可导出、导入 JSON。导入会覆盖当前个人配置。</p>
 <p><strong>更新</strong>新版本自动合并，保留个人修改。网址冲突只在编辑时提示。</p>
 </dialog>

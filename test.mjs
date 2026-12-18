@@ -229,3 +229,11 @@ test('Preflight, no public setup, and stable migration',async()=>{
  assert.deepEqual(v.groups,state.groups)
  assert.deepEqual(v.published,state.published)
 })
+
+test('Theme initialization is allowed by the page CSP without unsafe inline scripts',async()=>{
+ const {createHash}=await import('node:crypto')
+ const html=readFileSync('dist/index.html','utf8')
+ const init=html.match(/<script>(.*?)<\/script>/s)[1]
+ const hash=createHash('sha256').update(init).digest('base64')
+ assert.equal(html.match(/script-src [^;]*/)[0],"script-src 'self' 'sha256-"+hash+"'")
+})
