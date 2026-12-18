@@ -1,3 +1,4 @@
+import {importLinks,resume,syncPersonal} from './bookmarks.js'
 import {model} from './model.js'
 import {initial,icons} from './defaults.js'
 function client(){
@@ -66,7 +67,7 @@ function client(){
   cloud=v;keep(cacheKey,JSON.stringify(v))
   let next=personal
   if(!next)next=M.fresh(old?.groups?v.published:v.groups,v.version)
-  else next=M.merge(next,v.published,v.version)
+  else next=syncPersonal(M,next,v.published,v.version)
   if(next!==personal){
    try{persist(next)}catch(e){personal=next;notice(e.message)}
   }
@@ -387,13 +388,13 @@ function client(){
   }
   return task=>{queue.push(task);run()}
  }
- function iconEditor(url,name,icon,pending,enqueue=task=>task()){
+ function iconEditor(url,name,icon,pending,enqueue=task=>task(),deferLogo=false){
   const wrap=icon,preview=make('span','logo')
   wrap.append(preview)
   const status=make('small','lookup')
   status.setAttribute('role','status');url.after(status)
   const original={url:url.value,name:name.value,icon:icon.value}
-  const update=()=>drawIcon(preview,icon.value,name.value,url.value===original.url?original.url:'')
+  const update=()=>drawIcon(preview,icon.value,name.value,!deferLogo&&url.value===original.url?original.url:'')
   let touchedName=false,touchedIcon=false,serial=0,timer,controller
   const selectImage=data=>{icon.value=data;update()}
   name.addEventListener('input',()=>{touchedName=true;update()})
@@ -485,12 +486,13 @@ function client(){
   field.value=value
   return field
  }
- function batchEdit(direct=false){
+ function batchEdit(direct=false,preview=null){
   if(busy||dragCancel)return
-  const groups=clone(direct?cloud.groups:draft.groups),checks=[]
-  panel(direct?'批量编辑团队模板':mode==='personal'?'批量编辑个人导航':'批量编辑团队模板')
+  const groups=clone(preview?preview.state.groups:direct?cloud.groups:draft.groups),checks=[]
+  panel(preview?'书签导入预览':direct?'批量编辑团队模板':mode==='personal'?'批量编辑个人导航':'批量编辑团队模板')
   dialog.classList.add('batch')
-  const save=button(direct?'保存模板':'应用修改',apply,'primary')
+  if(preview)box.append(make('p','import-summary',(preview.merge?'合并':'覆盖')+' · 新增 '+preview.added+' · 跳过 '+preview.skipped+' · 重复 '+preview.duplicates+' · 团队同步'+(preview.state.follow?'开启':'关闭')))
+  const save=button(preview?'确认保存':direct?'保存模板':'应用修改',apply,'primary')
   const list=make('div','batch-list'),pending=trackPending(save)
   box.append(list)
   function input(parent,title,value,max){
@@ -592,7 +594,7 @@ function client(){
      if(seen.has(href)){duplicates++;continue}
      seen.add(href);additions.push(href)
     }
-    const limit=mode==='personal'?2048:100
+    const limit=preview||mode==='personal'?2048:100
     if(additions.length+g.items.length>limit){
      hint.textContent='此分类还可添加 '+(limit-g.items.length)+' 个入口'
      return
@@ -627,7 +629,7 @@ function client(){
     const name=input(row,'名称',item[0],60)
     row.append(address,icon)
     const url=input(address,'网址',item[1],1024)
-    const dispose=iconEditor(url,name,icon,pending,enqueue)
+    const dispose=iconEditor(url,name,icon,pending,enqueue,!!preview)
     function remove(){
      dispose();row.remove();entries.delete(item)
      g.items.splice(g.items.indexOf(item),1);recount()
@@ -650,10 +652,14 @@ function client(){
     })
    }
   }
-  actions(save,button('取消',direct?adminPanel:close,'secondary'),removeSelected)
-  box.lastElementChild.append(make('small','',direct?'保存后需发布才会同步给现有用户。':mode==='personal'?'应用后点「完成」保存到当前 Profile。':'应用后点「保存模板」。'))
+  actions(save,button('取消',preview?settings:direct?adminPanel:close,'secondary'),removeSelected)
+  box.lastElementChild.append(make('small','',preview?'保存前自动备份当前配置。':direct?'保存后需发布才会同步给现有用户。':mode==='personal'?'应用后点「完成」保存到当前 Profile。':'应用后点「保存模板」。'))
   function apply(){
    if(save.disabled||!checks.every(check=>check()))return
+   if(preview){
+    try{savePreview(preview,groups)}catch(e){err.textContent=e.message}
+    return
+   }
    if(!M.valid(groups,mode==='personal')){err.textContent='请检查分类、入口和图标格式';return}
    if(direct)begin('admin')
    if(mode==='personal')draft.conflicts=draft.conflicts.filter(id=>{
@@ -823,12 +829,127 @@ function client(){
   ])
   box.append(make('p','footnote','保存仅影响新用户，发布后同步给所有人。'))
  }
+ const backupKey='launchpad.beforeBookmarks.v1'
+ function ensureCurrent(snapshot){
+  if(stale||read(storageKey)!==snapshot)throw Error('配置已变更，请重新打开导航设置。')
+ }
+ function savePreview(preview,groups){
+  ensureCurrent(preview.snapshot)
+  const state={...preview.state,groups}
+  state.conflicts=state.conflicts.filter(id=>M.item(groups,id))
+  if(!M.check(state))throw Error('请检查书签分类和网址。')
+  const priorBackup=read(backupKey)
+  try{
+   localStorage.setItem(backupKey,preview.snapshot)
+   persist(state)
+  }catch{
+   if(priorBackup==null)localStorage.removeItem(backupKey)
+   else localStorage.setItem(backupKey,priorBackup)
+   throw Error('本地空间不足或不可用，未导入。请减少书签数量。')
+  }
+  selected='all';keep('launchpad.active',selected)
+  if(preview.team){cloud=preview.team;keep(cacheKey,JSON.stringify(cloud))}
+  close();render();notice('导入成功，已备份原配置')
+ }
+ function importBookmarks(){
+  const id=document.documentElement.dataset.launchpadPicker
+  if(!/^[a-p]{32}$/.test(id||'')){
+   panel('需要新版 Edge 插件')
+   box.append(make('p','','请安装或更新 Launchpad 插件，重新加载后打开新标签页。'))
+   actions(button('查看使用说明',()=>{close();$('#help').click()},'primary'),button('返回',settings,'secondary'))
+   return
+  }
+  const snapshot=read(storageKey)
+  if(!snapshot||stale||!M.check(parse(storageKey))){err.textContent='请刷新页面后重试';return}
+  const hash='#'+crypto.randomUUID(),origin='chrome-extension://'+id
+  const picker=window.open(origin+'/picker.html'+hash,'_blank','popup,width=660,height=780')
+  if(!picker){err.textContent='请允许弹出窗口后重试';return}
+  panel('导入书签')
+  const status=make('p','','请在插件窗口选择书签。')
+  box.append(status)
+  let port
+  function stop(){
+   window.removeEventListener('message',connect)
+   dialog.removeEventListener('close',cancelPicker)
+   clearInterval(timer)
+   port?.close()
+  }
+  const timer=setInterval(()=>{
+   if(!status.isConnected||picker.closed){
+    stop()
+    if(dialog.open&&status.isConnected)settings()
+   }
+  },600)
+  function connect(e){
+   if(e.source!==picker||e.origin!==origin||e.data!==hash||!status.isConnected)return
+   window.removeEventListener('message',connect)
+   const pair=new MessageChannel()
+   port=pair.port1
+   port.onmessage=async event=>{
+    port.postMessage('received')
+    picker.close()
+    stop()
+    if(!dialog.open||!status.isConnected)return
+    try{
+     ensureCurrent(snapshot)
+     const preview=importLinks(M,personal,event.data)
+     preview.snapshot=snapshot
+     if(preview.state.follow){
+      status.textContent='正在核对团队版本…'
+      const team=await api()
+      if(!dialog.open||!status.isConnected)return
+      ensureCurrent(snapshot)
+      preview.state=resume(preview.state,team)
+      preview.team=team
+     }
+     batchEdit(false,preview)
+    }catch(e){
+     if(!status.isConnected)return
+     settings()
+     err.textContent=e.message
+    }
+   }
+   picker.postMessage(hash,origin,[pair.port2])
+  }
+  window.addEventListener('message',connect)
+  function cancelPicker(){stop();picker.close()}
+  dialog.addEventListener('close',cancelPicker,{once:true})
+  actions(button('返回',()=>{cancelPicker();settings()},'secondary'))
+ }
+ async function toggleFollow(){
+  const snapshot=read(storageKey),enable=personal.follow===false
+  if(!confirm(enable?'开启后只接收未来的团队更新，现有导航保持不变。':'暂停接收团队更新？'))return
+  box.inert=true
+  try{
+   const team=enable?await api():null
+   if(!dialog.open)return
+   ensureCurrent(snapshot)
+   persist(enable?resume(personal,team):{...personal,follow:false})
+   if(team){cloud=team;keep(cacheKey,JSON.stringify(team))}
+   settings()
+  }catch{err.textContent='无法切换同步，请刷新并联网重试。'}
+  finally{box.inert=false}
+ }
+ function restoreBackup(){
+  try{
+   const backup=parse(backupKey)
+   if(!M.check(backup)||stale)throw Error('备份不可用或配置已变更，请刷新后重试。')
+   if(!confirm('恢复最近一次书签导入前的配置？当前个人修改将被替换。'))return
+   persist(backup);selected='all';keep('launchpad.active',selected)
+   close();render();notice('已恢复导入前的配置')
+  }catch(e){err.textContent=e.message}
+ }
  function settings(){
   panel('导航设置')
   if(!personal){box.append(make('p','','请联网加载团队模板。'));return}
   dialog.classList.add('settings')
   $('h3').append(make('small','','团队 v'+personal.version))
   const divide=()=>box.append(make('div','divider'))
+  option('导入书签',importBookmarks,'Edge')
+  const hasBackup=!!read(backupKey)
+  if(hasBackup)option('恢复导入前配置',restoreBackup,'最近一次')
+  option('团队模板同步',toggleFollow,personal.follow===false?'已关闭':'已开启')
+  divide()
   option('导出配置',()=>{
    const a=make('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(personal,null,2)],{type:'application/json'}))
    a.download='Launchpad-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
@@ -843,7 +964,7 @@ function client(){
     if(stale)throw Error('其他标签页已更新，请关闭设置后重试。')
     if(!M.check(p)||p.version>cloud.version)throw Error('无效的备份或备份版本过新，请先联网同步')
     if(!confirm('仅导入可信的备份。导入后将替换当前个人配置，是否继续？'))return
-    persist(M.merge(p,cloud.published,cloud.version));render();settings()
+    persist(syncPersonal(M,p,cloud.published,cloud.version));render();settings()
    }catch(e){err.textContent=e instanceof SyntaxError?'无法读取 JSON 文件':e.message}
    finally{input.value=''}
   }
@@ -860,6 +981,9 @@ function client(){
   option('管理员登录',openAdmin)
   const admin=box.lastElementChild
   const symbols=[
+   'M6 3h12v18l-6-4-6 4z',
+   ...(hasBackup?['M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2']:[]),
+   'M4 8a9 9 0 0 1 15-2l2 2m0-5v5h-5M20 16a9 9 0 0 1-15 2l-2-2m0 5v-5h5',
    'M4 14v5h16v-5M12 3v12m-5-5 5 5 5-5',
    'M4 14v5h16v-5M12 15V3m-5 5 5-5 5 5',
    'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',

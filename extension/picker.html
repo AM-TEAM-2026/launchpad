@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>导入书签 · Launchpad</title>
+<link rel="stylesheet" href="picker.css"><script defer src="picker.js"></script>
+</head><body>
+<header><small>Launchpad</small><h1>导入书签</h1></header>
+<main id="intro">
+<p>只读取当前 Profile，不会修改收藏夹。</p>
+<button id="read" disabled>读取收藏夹</button>
+</main>
+<p id="error" role="alert"></p>
+<main id="pick" hidden>
+<div class="line"><label><input type="checkbox" id="all">全选</label><span id="count" role="status"></span></div>
+<div id="tree"></div>
+<fieldset><legend>导入方式</legend>
+<label><input name="mode" type="radio" checked>覆盖</label>
+<label><input name="mode" type="radio" id="merge">合并</label>
+<label><input type="checkbox" id="follow">继续同步团队模板</label>
+</fieldset>
+<p>仅将勾选项传给 Launchpad。保存后按域名获取网站图标。</p>
+<footer><button id="preview" disabled>预览并编辑</button><button id="cancel">取消</button></footer>
+</main>
+</body></html>

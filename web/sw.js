@@ -1,6 +1,6 @@
 const version='launchpad-pages-BUILD_HASH'
 const base=new URL('./',self.location)
-const files=['./','index.html','app.js','model.js','defaults.js','edge-guide.png'].map(f=>new URL(f,base).href)
+const files=['./','index.html','app.js','bookmarks.js','model.js','defaults.js','edge-guide.png'].map(f=>new URL(f,base).href)
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)
  await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})))

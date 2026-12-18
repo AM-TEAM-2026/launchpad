@@ -239,3 +239,70 @@ test('Theme initialization is allowed by the page CSP without unsafe inline scri
  const hash=createHash('sha256').update(init).digest('base64')
  assert.equal(html.match(/script-src [^;]*/)[0],"script-src 'self' 'sha256-"+hash+"'")
 })
+
+import {importLinks,resume,syncPersonal} from './web/bookmarks.js'
+import {execFileSync} from 'node:child_process'
+const bookmark=(name,url,path=[],folder=path.join('/'))=>({name,url,path,folder})
+test('Packed Edge extension limits the bridge to Launchpad and requests bookmarks only on demand',()=>{
+ const unpack=file=>execFileSync('unzip',['-p','dist/launchpad-edge.zip','launchpad-edge/'+file],{encoding:'utf8'})
+ const manifest=JSON.parse(unpack('manifest.json'))
+ assert.deepEqual(manifest.optional_permissions,['bookmarks'])
+ assert.equal(manifest.permissions,undefined)
+ assert.deepEqual(manifest.content_scripts[0].matches,['https://am-team-2026.github.io/launchpad/*'])
+ for(const file of ['picker.html','picker.css','picker.js','bridge.js','newtab.html','newtab.js']){
+  assert.equal(unpack(file),readFileSync('extension/'+file,'utf8'))
+ }
+ assert.match(unpack('picker.js'),/chrome\.bookmarks\.getTree\(/)
+ assert.doesNotMatch(unpack('picker.js'),/chrome\.bookmarks\.(create|remove|move|update)|\bfetch\(/)
+ assert.match(readFileSync('dist/sw.js','utf8'),/'bookmarks.js'/)
+})
+test('Preview is isolated, resolves duplicate folder names, pins loose items, deduplicates per category',()=>{
+ const p=init(),snapshot=copy(p),href='https://example.org/path?x=1#y'
+ const links=[bookmark('Apple',href,['Work','Ads']),bookmark('Other',href,['Private','Ads']),
+  bookmark('Duplicate',href,['Work','Ads']),bookmark('Top','https://top.example'),bookmark('Top copy','https://top.example/'),
+  bookmark('internal','edge://settings'),bookmark('local','file:///tmp/foo'),bookmark('old','http://example.org'),
+  bookmark('auth','https://user:password@example.org'),bookmark('bad','invalid')]
+ const {state,added,duplicates,skipped}=importLinks(M,p,{links})
+ assert.deepEqual([added,duplicates,skipped],[3,2,5])
+ assert.equal(state.follow,false)
+ assert.deepEqual(state.groups.map(g=>g.name),['常用','Work / Ads','Private / Ads'])
+ assert.deepEqual(state.groups[1].items[0].slice(0,3),['Apple',href,''])
+ assert(M.check(state))
+ state.groups[1].items[0][0]='Edit'
+ assert.deepEqual(p,snapshot)
+ assert.throws(()=>importLinks(M,p,{links:links.slice(-5)}),/没有可新增/)
+})
+test('Merge retains local entries and handles 1000 HTTPS items and long names',()=>{
+ const p=init(),url=p.groups[0].items[0][1]
+ const links=[bookmark('Duplicate',url,['Store']),...Array.from({length:1000},(_,i)=>bookmark('a'.repeat(100),'https://bulk.example/'+i,['Store']))]
+ const r=importLinks(M,p,{links,merge:true,follow:true})
+ assert.equal(r.duplicates,1)
+ assert.equal(r.state.groups[0].items.length,1003)
+ assert.deepEqual(r.state.groups[0].items[0],p.groups[0].items[0])
+ assert.equal(r.state.groups[0].items.at(-1)[0].length,60)
+ assert(M.check(r.state))
+ assert.equal(p.groups[0].items.length,3)
+ assert.throws(()=>importLinks(M,p,{links:Array.from({length:257},(_,i)=>bookmark('link',url,[String(i)]))}),/容量/)
+})
+test('Paused sync, resume baseline and future additions to replaced categories survive later releases',()=>{
+ const p=importLinks(M,init(),{links:[bookmark('Mine','https://mine.example',['Store'])]}).state
+ const past=copy(seed)
+ past[0].items.push(link('past'))
+ assert.equal(syncPersonal(M,p,past,2),p)
+ const start=resume(p,{published:past,version:2})
+ assert.deepEqual(start.groups,p.groups)
+ const next=copy(past)
+ next[0].items.push(link('future'));next[1].items.push(link('elsewhere'))
+ const after=syncPersonal(M,start,next,3)
+ assert.equal(after.follow,true)
+ assert.deepEqual(after.groups.map(g=>g.name),['Store','UA'])
+ assert(!M.item(after.groups,'past')&&!M.item(after.groups,'d'))
+ assert(M.item(after.groups,'future')&&M.item(after.groups,'elsewhere'))
+ const again=copy(next)
+ M.item(again,'future')[0]='updated'
+ const updated=syncPersonal(M,after,again,5)
+ assert.equal(M.item(updated.groups,'future')[0],'updated')
+ assert.equal(M.all(updated.groups).length,3)
+ assert(M.check(updated))
+ assert.deepEqual(syncPersonal(M,init(),next,5),M.merge(init(),next,5))
+})
