@@ -324,7 +324,17 @@ function client(){
    save.disabled=waiting.size>0
   }
  }
- function iconEditor(url,name,icon,pending){
+ function lookupQueue(){
+  const queue=[]
+  let running=0
+  function run(){
+   if(!queue.length||running>=3)return
+   running++
+   queue.shift()().finally(()=>{running--;run()})
+  }
+  return task=>{queue.push(task);run()}
+ }
+ function iconEditor(url,name,icon,pending,enqueue=task=>task()){
   const wrap=make('div','icon-picker'),preview=make('span','logo')
   icon.before(wrap);wrap.append(preview,icon)
   const status=make('small','lookup')
@@ -339,7 +349,7 @@ function client(){
   icon.onchange=()=>{touchedIcon=true;update()}
   const file=make('input')
   file.type='file';file.hidden=true;file.accept='image/png,image/jpeg,image/webp,image/x-icon'
-  box.append(file)
+  wrap.append(file)
   const upload=button('上传图标',()=>file.click(),'link')
   wrap.append(upload)
   file.onchange=async()=>{
@@ -380,8 +390,8 @@ function client(){
    update()
    pending(url,true)
    status.textContent='正在识别…'
-   timer=setTimeout(async()=>{
-    if(!url.isConnected||!dialog.open)return
+   timer=setTimeout(()=>enqueue(async()=>{
+    if(current!==serial||!url.isConnected||!dialog.open)return
     controller=new AbortController()
     const active=controller,timeout=setTimeout(()=>active.abort(),7500)
     try{
@@ -402,7 +412,11 @@ function client(){
      clearTimeout(timeout)
      if(current===serial){status.textContent='';pending(url,false)}
     }
-   },550)
+   }),550)
+  }
+  return ()=>{
+   serial++;clearTimeout(timer);controller?.abort()
+   pending(url,false);pending(file,false)
   }
  }
  function siteUrl(value){
@@ -433,15 +447,127 @@ function client(){
    err.textContent=message;el.focus();el.select()
    return false
   }
+  const enqueue=lookupQueue(),sections=new Map()
+  const removeSelected=button('删除所选',removeChecked,'danger')
+  removeSelected.disabled=true
+  function checkbox(parent,label){
+   const el=make('input')
+   el.type='checkbox';el.setAttribute('aria-label',label)
+   parent.append(el)
+   return el
+  }
+  function selection(){
+   const categories=[],entries=[]
+   for(const section of sections.values()){
+    if(section.check.checked)categories.push(section)
+    for(const entry of section.entries.values())if(entry.check.checked)entries.push(entry)
+   }
+   return {categories,entries}
+  }
+  function updateSelection(){
+   const {categories,entries}=selection()
+   const total=categories.length+entries.length
+   removeSelected.disabled=!total
+   removeSelected.textContent=total?'删除所选（'+total+'）':'删除所选'
+   err.textContent=''
+  }
+  function removeChecked(){
+   const {categories,entries}=selection()
+   if(categories.length===groups.length){err.textContent='请至少保留一个分类';return}
+   if(!confirm('删除所选的 '+categories.length+' 个分类和 '+entries.length+' 个入口？'))return
+   for(const entry of entries)entry.remove()
+   for(const section of categories)section.remove()
+   for(const section of sections.values())section.syncChildren()
+   updateSelection()
+  }
   for(const g of groups){
-   const head=make('div','batch-head')
-   list.append(head)
-   const category=input(head,'分类名称',g.name,30)
-   head.append(make('span','',g.items.length+' 个入口'))
-   checks.push(()=> (g.name=category.value.trim())||invalid(category,'请填写分类名称'))
-   for(const item of g.items){
+   const head=make('div','batch-head'),rows=make('div'),paste=make('div','batch-paste')
+   list.append(head,paste,rows)
+   const check=checkbox(head,'选择分类 '+g.name),entries=new Map()
+   sections.set(g,{check,entries,syncChildren,remove(){
+    pending(text,false)
+    head.remove();paste.remove();rows.remove()
+    sections.delete(g);groups.splice(groups.indexOf(g),1)
+   }})
+   check.onchange=()=>{
+    for(const entry of entries.values())entry.check.checked=check.checked
+    updateSelection()
+   }
+   function syncChildren(){
+    const selected=[...entries.values()].filter(e=>e.check.checked).length
+    if(selected!==entries.size)check.checked=false
+    check.indeterminate=!check.checked&&selected>0
+   }
+   const category=input(head,'分类名称',g.name,30),count=make('span')
+   const recount=()=>{count.textContent=g.items.length+' 个入口'}
+   const toggle=button('＋ 批量新增',()=>{
+    if(!paste.hidden&&text.value.trim()){text.focus();return}
+    paste.hidden=!paste.hidden
+    toggle.setAttribute('aria-expanded',String(!paste.hidden))
+    if(!paste.hidden)text.focus()
+   },'link')
+   toggle.setAttribute('aria-expanded','false')
+   head.append(count,toggle)
+   recount()
+   const text=make('textarea'),hint=make('small')
+   text.rows=4;text.spellcheck=false;text.placeholder='每行一个网址，例如\nhttps://example.com\nexample.org'
+   text.setAttribute('aria-label','每行一个网址')
+   paste.hidden=true
+   paste.append(text,button('识别并添加',addLinks,'link'),button('清空',()=>{
+    text.value='';text.oninput();text.focus()
+   },'link'),hint)
+   hint.setAttribute('role','status')
+   text.oninput=()=>{
+    hint.textContent=text.value.trim()?'点击「识别并添加」后可保存':''
+    pending(text,!!text.value.trim())
+   }
+   function addLinks(){
+    const seen=new Set(Array.from(rows.querySelectorAll('input[aria-label="网址"]'),el=>siteUrl(el.value)))
+    const additions=[]
+    let duplicates=0
+    for(const [index,line] of text.value.split(/\r?\n/).entries()){
+     const raw=line.trim()
+     if(!raw)continue
+     const href=siteUrl(raw)
+     if(!href||/\s/.test(raw)||!new URL(href).hostname.includes('.')){
+      hint.textContent='第 '+(index+1)+' 行网址无效，请填写 HTTPS 网址'
+      text.focus();return
+     }
+     if(seen.has(href)){duplicates++;continue}
+     seen.add(href);additions.push(href)
+    }
+    const limit=mode==='personal'?2048:100
+    if(additions.length+g.items.length>limit){
+     hint.textContent='此分类还可添加 '+(limit-g.items.length)+' 个入口'
+     return
+    }
+    if(!additions.length&&!duplicates){hint.textContent='请粘贴网址';return}
+    text.value='';pending(text,false)
+    const first=g.items.length
+    for(const href of additions){
+     const item=['','','',M.uid()]
+     g.items.push(item)
+     addRow(item,href)
+    }
+    recount()
+    const result='新增 '+additions.length+' 个'+(duplicates?'，跳过 '+duplicates+' 个重复网址':'')
+    hint.textContent=additions.length?'':result
+    if(additions.length){
+     syncChildren();updateSelection()
+     toggle.click()
+     const summary=make('small','batch-result',result)
+     summary.setAttribute('role','status')
+     rows.children[first].prepend(summary)
+     rows.children[first].scrollIntoView({block:'center'})
+    }
+   }
+   checks.push(()=> !head.isConnected||(g.name=category.value.trim())||invalid(category,'请填写分类名称'))
+   for(const item of g.items)addRow(item)
+   function addRow(item,href){
     const row=make('div','batch-row'),address=make('div'),icon=make('select')
-    list.append(row)
+    rows.append(row)
+    const pick=checkbox(row,'选择入口 '+(item[0]||href))
+    pick.onchange=()=>{syncChildren();updateSelection()}
     const name=input(row,'名称',item[0],60)
     row.append(address,icon)
     const url=input(address,'网址',item[1],1024)
@@ -449,8 +575,21 @@ function client(){
     for(const [id,label] of options)icon.add(new Option(label,id))
     if(item[2].startsWith('data:'))icon.add(new Option('当前图标',item[2]),0)
     icon.value=item[2]
-    iconEditor(url,name,icon,pending)
+    const dispose=iconEditor(url,name,icon,pending,enqueue)
+    function remove(){
+     dispose();row.remove();entries.delete(item)
+     g.items.splice(g.items.indexOf(item),1);recount()
+    }
+    entries.set(item,{check:pick,remove})
+    if(href){
+     row.classList.add('added')
+     row.append(button('移除',()=>{
+      remove();syncChildren();updateSelection()
+     },'link'))
+     url.value=href;url.dispatchEvent(new Event('input'))
+    }
     checks.push(()=>{
+     if(!row.isConnected)return true
      if(!name.value.trim())return invalid(name,'请填写入口名称')
      const href=url.value===item[1]?item[1]:siteUrl(url.value)
      if(!href)return invalid(url,'请填写有效的 HTTPS 网址，不含账号或密码')
@@ -459,7 +598,7 @@ function client(){
     })
    }
   }
-  actions(save,button('取消',direct?adminPanel:close,'secondary'))
+  actions(save,button('取消',direct?adminPanel:close,'secondary'),removeSelected)
   box.lastElementChild.append(make('small','',direct?'保存后需发布才会同步给现有用户。':mode==='personal'?'应用后点「完成」保存到当前 Profile。':'应用后点「保存模板」。'))
   function apply(){
    if(save.disabled||!checks.every(check=>check()))return
